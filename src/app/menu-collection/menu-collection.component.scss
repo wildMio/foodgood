@@ -27,11 +27,6 @@
 .card {
   transition: border-color 0.2s;
 
-  &.is-highlighted {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
-  }
-
   &:not(.is-selected) {
     display: none;
   }
@@ -42,8 +37,15 @@
     display: none;
   }
 
-  .card:not(.is-selected) {
-    display: grid;
+  .card {
+    &.is-highlighted {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    &:not(.is-selected) {
+      display: grid;
+    }
   }
 }
 

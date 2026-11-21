@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   afterNextRender,
   computed,
   inject,
@@ -17,9 +18,7 @@ import {
   ShoppingCartService,
 } from '../service/shopping-cart.service';
 import { IconComponent } from '../component/icon/icon.component';
-import { copyToClipboard, uniqueAnnouncement } from '../util/clipboard';
-
-type CopyState = 'idle' | 'copied' | 'failed';
+import { createCopyFeedback } from '../util/clipboard';
 
 @Component({
   selector: 'app-checkout-dialog',
@@ -31,8 +30,12 @@ type CopyState = 'idle' | 'copied' | 'failed';
 export class CheckoutDialogComponent {
   cart = inject(ShoppingCartService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly copyHelper = createCopyFeedback();
 
   dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  undoBtn = viewChild<ElementRef<HTMLButtonElement>>('undoBtn');
+  continueBtn = viewChild<ElementRef<HTMLButtonElement>>('continueBtn');
 
   closed = output<void>();
 
@@ -47,17 +50,14 @@ export class CheckoutDialogComponent {
   /** 清空前的內容，供復原 */
   cleared = signal<CartSnapshot | null>(null);
 
-  copyState = signal<CopyState>('idle');
-  copyMessage = signal('');
-
-  private copyTimer?: ReturnType<typeof setTimeout>;
+  copyFeedback = this.copyHelper.feedback;
 
   constructor() {
-    this.destroyRef.onDestroy(() => clearTimeout(this.copyTimer));
-
     afterNextRender(() => {
       const dialog = this.dialog().nativeElement;
       dialog.showModal();
+      // 將初始焦點放在對話框容器本身，避免預設停在「放大給店員看」按鈕
+      dialog.focus({ preventScroll: true });
 
       // 不支援原生 closedby="any" 的瀏覽器（如 Safari）退回以指標座標判斷點擊背景關閉
       if (!('closedBy' in HTMLDialogElement.prototype)) {
@@ -72,48 +72,90 @@ export class CheckoutDialogComponent {
         };
         let pressedOutside = false;
         const onPointerDown = (event: PointerEvent) => {
+          if (!event.isPrimary) {
+            return;
+          }
           pressedOutside = isOutside(event);
         };
         const onPointerUp = (event: PointerEvent) => {
+          if (!event.isPrimary) {
+            return;
+          }
           if (pressedOutside && isOutside(event)) {
             dialog.close();
           }
           pressedOutside = false;
         };
+        const onPointerCancel = () => {
+          pressedOutside = false;
+        };
         dialog.addEventListener('pointerdown', onPointerDown);
         dialog.addEventListener('pointerup', onPointerUp);
+        dialog.addEventListener('pointercancel', onPointerCancel);
         this.destroyRef.onDestroy(() => {
           dialog.removeEventListener('pointerdown', onPointerDown);
           dialog.removeEventListener('pointerup', onPointerUp);
+          dialog.removeEventListener('pointercancel', onPointerCancel);
         });
       }
     });
   }
 
-  async copyList() {
-    clearTimeout(this.copyTimer);
-    const ok = await copyToClipboard(this.cart.formatText());
-    this.copyState.set(ok ? 'copied' : 'failed');
-    this.copyMessage.set(uniqueAnnouncement(ok ? '已複製清單' : '複製失敗'));
-    this.copyTimer = setTimeout(() => {
-      this.copyState.set('idle');
-      this.copyMessage.set('');
-    }, 2000);
+  copyList() {
+    return this.copyHelper.copy(
+      this.cart.formatText(),
+      { copied: '已複製清單' },
+      undefined
+    );
+  }
+
+  decrementItem(key: string) {
+    const willRemove = this.cart.quantityOf(key) <= 1;
+    this.cart.decrement(key);
+    if (willRemove) {
+      this.recoverFocusAfterRemoval();
+    }
+  }
+
+  removeMainProduct() {
+    this.cart.removeMainProduct();
+    this.recoverFocusAfterRemoval();
   }
 
   clear() {
     this.cleared.set(this.cart.clear());
     this.presenting.set(false);
-    this.copyState.set('idle');
-    this.copyMessage.set('');
+    this.copyHelper.reset();
+    afterNextRender(
+      () => this.undoBtn()?.nativeElement.focus({ preventScroll: true }),
+      { injector: this.injector }
+    );
   }
 
   undoClear(snapshot: CartSnapshot) {
     this.cart.restore(snapshot);
     this.cleared.set(null);
+    afterNextRender(
+      () => this.dialog().nativeElement.focus({ preventScroll: true }),
+      { injector: this.injector }
+    );
   }
 
   onClose() {
     this.closed.emit();
+  }
+
+  /** 移除項目後避免焦點掉回 document.body：清單已空則移至「繼續瀏覽菜單」，否則移回對話框 */
+  private recoverFocusAfterRemoval() {
+    afterNextRender(
+      () => {
+        if (this.cart.count() === 0) {
+          this.continueBtn()?.nativeElement.focus({ preventScroll: true });
+        } else {
+          this.dialog().nativeElement.focus({ preventScroll: true });
+        }
+      },
+      { injector: this.injector }
+    );
   }
 }

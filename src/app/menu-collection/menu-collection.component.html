@@ -23,7 +23,7 @@
   <ul role="list" class="collections">
     @for (classify of classifies; track classify.id) {
       @let feedback =
-        copyFeedback()?.id === classify.id ? copyFeedback() : null;
+        copyFeedback()?.target === classify.id ? copyFeedback() : null;
       <li
         class="card"
         [id]="classify.id"

@@ -9,6 +9,10 @@
   background-color: var(--main-bg);
   color: var(--fg-primary);
 
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+
   &::backdrop {
     background-color: var(--scrim);
   }
@@ -46,6 +50,7 @@
 
 .sheet-list {
   overflow: auto;
+  overscroll-behavior: contain;
   max-height: 50dvh;
 }
 
@@ -68,15 +73,16 @@
 .stepper {
   display: inline-flex;
   align-items: center;
-  gap: var(--size-100);
+  gap: var(--size-200);
 }
 
 .stepper-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 2rem;
-  min-block-size: 2rem;
+  min-inline-size: 2.25rem;
+  min-block-size: 2.25rem;
   border: 1px solid var(--bg-primary-6);
   border-radius: 9999px;
   background-color: var(--bg-primary-8);
@@ -84,6 +90,13 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   --icon-size: 16px;
+
+  /* 視覺維持精巧，但將有效觸控範圍擴展至 44px 以上 */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
 
   @media (hover: hover) {
     &:hover {
@@ -123,7 +136,8 @@
 }
 
 .link-button {
-  padding: var(--size-200) 0;
+  min-block-size: 2.5rem;
+  padding: var(--size-200);
   border: 0;
   background: none;
   color: var(--fg-primary-5);
@@ -163,7 +177,7 @@
 
   .clear,
   .copy-wrap {
-    visibility: hidden;
+    display: none;
   }
 }
 

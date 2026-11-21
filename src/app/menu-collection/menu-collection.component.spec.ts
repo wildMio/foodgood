@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { vi } from 'vitest';
 
 import { MenuCollectionComponent } from './menu-collection.component';
@@ -8,11 +9,16 @@ import { MenuCollectionComponent } from './menu-collection.component';
 describe('MenuCollectionComponent', () => {
   let component: MenuCollectionComponent;
   let fixture: ComponentFixture<MenuCollectionComponent>;
+  let fragment$: BehaviorSubject<string | null>;
 
   beforeEach(() => {
+    fragment$ = new BehaviorSubject<string | null>(null);
     TestBed.configureTestingModule({
       imports: [MenuCollectionComponent],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { fragment: fragment$ } },
+      ],
     });
     fixture = TestBed.createComponent(MenuCollectionComponent);
     component = fixture.componentInstance;
@@ -68,5 +74,31 @@ describe('MenuCollectionComponent', () => {
     expect(writeText).toHaveBeenCalledWith(
       expect.stringContaining('/menu-collection#set-3000')
     );
+  });
+
+  it('should initialize selected and highlighted tier from route fragment', () => {
+    fragment$.next('set-5000');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.card.is-selected')?.id).toBe('set-5000');
+    expect(compiled.querySelector('.card.is-highlighted')?.id).toBe('set-5000');
+  });
+
+  it('should show failure feedback when clipboard write rejects', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+      configurable: true,
+    });
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const copyBtn = compiled.querySelector<HTMLButtonElement>('.copy-button')!;
+    copyBtn.click();
+    await fixture.whenStable();
+
+    expect(copyBtn.hasAttribute('data-failed')).toBe(true);
+    expect(
+      compiled.querySelector('.copy-status')?.textContent?.trim()
+    ).toContain('複製失敗');
   });
 });

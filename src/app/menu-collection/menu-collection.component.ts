@@ -1,11 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   PLATFORM_ID,
   inject,
   linkedSignal,
-  signal,
 } from '@angular/core';
 import { DecimalPipe, Location, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -14,13 +12,7 @@ import { gooseCollection } from '../../assets/data/goose';
 import { store } from '../../assets/data/store';
 import { IconComponent } from '../component/icon/icon.component';
 import { collectionId } from '../util/collection-id';
-import { copyToClipboard, uniqueAnnouncement } from '../util/clipboard';
-
-interface CopyFeedback {
-  id: string;
-  state: 'copied' | 'failed';
-  message: string;
-}
+import { createCopyFeedback } from '../util/clipboard';
 
 @Component({
   selector: 'app-menu-collection',
@@ -32,7 +24,7 @@ interface CopyFeedback {
 export class MenuCollectionComponent {
   private readonly location = inject(Location);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly copyHelper = createCopyFeedback<string>();
 
   // 各價位並非逐級加菜（高價位可能換掉部分菜色），因此只標示「相較上一個價位新增」的菜
   classifies = gooseCollection.map((classify, index, all) => {
@@ -65,14 +57,9 @@ export class MenuCollectionComponent {
       this.classifies[0].id
   );
 
-  copyFeedback = signal<CopyFeedback | null>(null);
-  private copyTimer?: ReturnType<typeof setTimeout>;
+  copyFeedback = this.copyHelper.feedback;
 
-  constructor() {
-    this.destroyRef.onDestroy(() => clearTimeout(this.copyTimer));
-  }
-
-  /** 手機版切換價位時同步更新網址錨點，方便直接分享目前檢視的價位 */
+  /** 手機版切換價位時以 replaceState 同步網址錨點，避免觸發 router 錨點捲動蓋過價位選擇列 */
   selectTier(id: string) {
     this.selectedId.set(id);
     this.highlightedId.set(id);
@@ -94,16 +81,11 @@ export class MenuCollectionComponent {
     ].join('\n');
   }
 
-  async copySet(classify: (typeof this.classifies)[number]) {
-    clearTimeout(this.copyTimer);
-    const ok = await copyToClipboard(this.formatSetText(classify));
-    this.copyFeedback.set({
-      id: classify.id,
-      state: ok ? 'copied' : 'failed',
-      message: uniqueAnnouncement(ok ? '已複製合菜菜單' : '複製失敗'),
-    });
-    this.copyTimer = setTimeout(() => {
-      this.copyFeedback.set(null);
-    }, 2000);
+  copySet(classify: (typeof this.classifies)[number]) {
+    return this.copyHelper.copy(
+      this.formatSetText(classify),
+      { copied: '已複製合菜菜單' },
+      classify.id
+    );
   }
 }

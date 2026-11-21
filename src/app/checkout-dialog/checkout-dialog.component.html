@@ -1,6 +1,7 @@
 <dialog
   #dialog
   class="sheet"
+  tabindex="-1"
   [attr.closedby]="'any'"
   [class.is-presenting]="presenting()"
   aria-labelledby="cart-title"
@@ -42,7 +43,7 @@
               type="button"
               class="icon-button remove"
               [attr.aria-label]="'移除 ' + mainProduct.label"
-              (click)="cart.removeMainProduct()"
+              (click)="removeMainProduct()"
             >
               <app-icon svgIcon="close"></app-icon>
             </button>
@@ -75,7 +76,7 @@
                     ? '移除 ' + item.label
                     : '減少 ' + item.label + ' 數量'
                 "
-                (click)="cart.decrement(item.key)"
+                (click)="decrementItem(item.key)"
               >
                 <app-icon svgIcon="remove"></app-icon>
               </button>
@@ -94,8 +95,9 @@
       </ul>
 
       <footer class="sheet-footer">
+        @let feedback = copyFeedback();
         <div class="sheet-actions flex items-center justify-between gap-8">
-          <div class="flex items-center gap-8">
+          <div class="flex items-center gap-16">
             <button type="button" class="link-button clear" (click)="clear()">
               清空
             </button>
@@ -103,13 +105,13 @@
               <button
                 type="button"
                 class="copy-button"
-                [attr.data-copied]="copyState() === 'copied' ? '' : null"
-                [attr.data-failed]="copyState() === 'failed' ? '' : null"
+                [attr.data-copied]="feedback?.state === 'copied' ? '' : null"
+                [attr.data-failed]="feedback?.state === 'failed' ? '' : null"
                 (click)="copyList()"
               >
                 <app-icon
                   [svgIcon]="
-                    copyState() === 'copied' ? 'check' : 'content-copy'
+                    feedback?.state === 'copied' ? 'check' : 'content-copy'
                   "
                 ></app-icon>
                 複製清單
@@ -117,9 +119,9 @@
               <span
                 class="copy-status"
                 role="status"
-                [class.is-visible]="!!copyMessage()"
+                [class.is-visible]="!!feedback"
               >
-                {{ copyMessage() }}
+                {{ feedback?.message ?? "" }}
               </span>
             </span>
           </div>
@@ -141,6 +143,7 @@
           <p class="muted" role="status">已清空清單</p>
           <div class="flex flex-wrap justify-center gap-8">
             <button
+              #undoBtn
               type="button"
               class="cta cta-primary"
               (click)="undoClear(snapshot)"
@@ -154,6 +157,7 @@
         } @else {
           <p class="muted">尚未選擇任何品項</p>
           <button
+            #continueBtn
             type="button"
             class="cta cta-primary"
             (click)="dialog.close()"
