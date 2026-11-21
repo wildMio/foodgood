@@ -35,6 +35,15 @@
           ]
         },
         {
+          "source": "/assets/icon/sprite.svg",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
           "regex": "^/(404|index\\.csr)(\\.html)?$",
           "headers": [
             {
