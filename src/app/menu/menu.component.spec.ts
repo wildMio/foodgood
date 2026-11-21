@@ -60,4 +60,31 @@ describe('MenuComponent', () => {
     await fixture.whenStable();
     expect(element.querySelector('app-checkout-dialog')).toBeNull();
   });
+
+  it('should open dialog instead of removing when clicking an item with multiple servings', async () => {
+    const key = ShoppingCartService.key('薑絲大腸', 200);
+    cart.toggle({ label: '薑絲大腸', tag: '小', value: 200 });
+    cart.increment(key);
+    await fixture.whenStable();
+
+    const price = element.querySelector<HTMLButtonElement>(
+      '.menu-row .price-toggle'
+    )!;
+    price.click();
+    await fixture.whenStable();
+
+    expect(cart.quantityOf(key)).toBe(2);
+    expect(element.querySelector('app-checkout-dialog dialog')).toBeTruthy();
+  });
+
+  it('should toggle main product from the feature section', async () => {
+    const featureBtn = element.querySelector<HTMLButtonElement>(
+      '.feature .price-toggle'
+    )!;
+    featureBtn.click();
+    await fixture.whenStable();
+
+    expect(cart.mainProduct()?.label).toBe('招牌鵝肉');
+    expect(featureBtn.getAttribute('aria-pressed')).toBe('true');
+  });
 });

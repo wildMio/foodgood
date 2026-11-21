@@ -3,6 +3,10 @@
   --chip-bar-height: min(3.25rem, 56px);
 }
 
+.page-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .chip-bar {
   position: sticky;
   top: var(--header-height);

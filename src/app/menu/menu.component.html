@@ -1,10 +1,10 @@
 <div class="page">
   <header class="page-header">
-    <h1 class="page-title">菜單</h1>
+    <h1 #pageTitle class="page-title" tabindex="-1">菜單</h1>
     <p class="muted">點選價格加入清單，點餐時方便對照；清單內可調整份數。</p>
   </header>
 
-  <nav class="chip-bar" aria-label="菜單分類">
+  <nav #chipBarNav class="chip-bar" aria-label="菜單分類">
     <div #chipBar class="chip-scroller chips">
       @for (classify of classifies; track classify.id) {
         <button
@@ -70,7 +70,9 @@
                     ' ' +
                     price.value +
                     ' 元' +
-                    (qty > 1 ? '，已選 ' + qty + ' 份' : '')
+                    (qty > 1
+                      ? '，已選 ' + qty + ' 份，點此開啟清單調整數量'
+                      : '')
                   "
                   (click)="togglePrice(item.label, price)"
                 >
@@ -109,5 +111,5 @@
 }
 
 @if (cartOpen()) {
-  <app-checkout-dialog (closed)="cartOpen.set(false)"></app-checkout-dialog>
+  <app-checkout-dialog (closed)="onCartClosed()"></app-checkout-dialog>
 }
