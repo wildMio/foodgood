@@ -2,7 +2,6 @@
 
 @use "assets/styles/reset";
 @use "assets/styles/util";
-@use "assets/styles/button";
 @use "assets/styles/brand";
 
 /* general styling */
@@ -16,6 +15,18 @@ body {
 
 html {
   color-scheme: dark;
+  /* 錨點捲動時避開 sticky 頂部列 */
+  scroll-padding-top: var(--header-height);
+}
+
+/* 對話框開啟時以 overscroll-behavior 阻止捲動穿透到背景，避免鎖定根元素 overflow 造成版面位移 */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 html:has(body.light-mode) {
@@ -35,6 +46,10 @@ html:has(body.light-mode) {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.loading-container {
+  height: 100dvh;
 }
 
 .loading {

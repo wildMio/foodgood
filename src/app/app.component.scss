@@ -1,17 +1,25 @@
 :host {
   display: grid;
   grid-template-rows: auto 1fr auto;
-  height: 100%;
-  overflow: hidden;
+  min-height: 100dvh;
 }
 
+/* 由文件本身捲動（非內層容器），行動瀏覽器的網址列收合、點狀態列回頂、返回時位置還原才會正常 */
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   gap: var(--size-400);
-  height: 3rem;
-  padding-inline: var(--size-400) var(--size-200);
+  height: var(--header-height);
+  padding-inline: var(--size-400) var(--size-100);
   border-bottom: 1px solid var(--bg-primary-7);
+  background-color: var(--main-bg);
+}
+
+main {
+  min-width: 0;
 }
 
 .brand {
@@ -43,9 +51,14 @@
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 
-  &:hover,
   &.is-active {
     color: var(--fg-primary);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--fg-primary);
+    }
   }
 
   &.is-active app-icon {
@@ -83,6 +96,9 @@
 }
 
 .bottom-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   padding-bottom: env(safe-area-inset-bottom);
@@ -93,9 +109,9 @@
     flex-direction: column;
     justify-content: center;
     gap: 2px;
-    height: 3.5rem;
-    font-size: 0.75rem;
-    --icon-size: 1.5rem;
+    height: var(--bottom-nav-inner-height);
+    font-size: min(0.75rem, 14px);
+    --icon-size: min(1.5rem, 24px);
   }
 
   .nav-badge {
@@ -116,7 +132,7 @@
 }
 
 .settings {
-  inset: 3rem var(--size-200) auto auto;
+  inset: var(--header-height) var(--size-200) auto auto;
   margin: 0;
   padding: var(--size-400);
   border: 1px solid var(--bg-primary-7);
@@ -138,56 +154,5 @@
     margin-bottom: var(--size-200);
     color: var(--fg-primary-5);
     font-size: var(--fs-400);
-  }
-}
-
-.segmented {
-  display: flex;
-  padding: 2px;
-  border-radius: 8px;
-  background-color: var(--bg-primary-7);
-
-  button {
-    flex: 1;
-    min-height: 2.25rem;
-    padding-inline: var(--size-300);
-    border: 0;
-    border-radius: 6px;
-    background: none;
-    color: var(--fg-primary-6);
-    font: inherit;
-    white-space: nowrap;
-    cursor: pointer;
-
-    &.is-active {
-      background-color: var(--main-bg);
-      color: var(--fg-primary);
-    }
-  }
-}
-
-.loading-indicator {
-  background-color: var(--bg-primary-6);
-  height: 3px;
-
-  &::before {
-    content: "";
-    display: block;
-    width: 50%;
-    height: 3px;
-    background-color: var(--accent);
-    animation: progress-move 2s linear forwards infinite;
-  }
-}
-
-@keyframes progress-move {
-  0% {
-    transform: translateX(-70%) scaleX(0.3);
-  }
-  50% {
-    transform: translateX(50%) scaleX(1);
-  }
-  100% {
-    transform: translate(170%) scaleX(0.3);
   }
 }

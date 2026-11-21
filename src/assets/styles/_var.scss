@@ -1,28 +1,25 @@
 :root {
-  --main-bg: hsl(0, 0%, 0%);
+  /* 暖色中性色：灰階帶一點橘調（色相 24–36°），與品牌橘協調；深色為暖近黑，避免純黑白的刺眼感 */
+  --main-bg: hsl(24, 12%, 6%);
 
-  --fg-primary: hsl(0, 0%, 100%);
-  --fg-primary-060: hsl(0, 0%, 100%, 0.6);
-  --fg-primary-040: hsl(0, 0%, 100%, 0.4);
+  --fg-primary: hsl(36, 33%, 96%);
+  --fg-primary-9: hsl(34, 16%, 89%);
+  --fg-primary-8: hsl(32, 12%, 82%);
+  --fg-primary-7: hsl(31, 10%, 76%);
+  --fg-primary-6: hsl(30, 8%, 70%);
+  --fg-primary-5: hsl(28, 7%, 62%);
 
-  --fg-primary-9: hsl(0, 0%, 92%);
-  --fg-primary-8: hsl(0, 0%, 85%);
-  --fg-primary-7: hsl(0, 0%, 78%);
-  --fg-primary-6: hsl(0, 0%, 71%);
-  --fg-primary-5: hsl(0, 0%, 64%);
+  --bg-primary: hsl(24, 12%, 6%);
+  --bg-primary-9: hsl(24, 10%, 10%);
+  --bg-primary-8: hsl(24, 9%, 15%);
+  --bg-primary-7: hsl(24, 8%, 21%);
+  --bg-primary-6: hsl(24, 7%, 28%);
 
-  --bg-primary: hsl(0, 0%, 0%);
-  --bg-primary-060: hsla(0, 0%, 0%, 0.6);
-  --bg-primary-040: hsla(0, 0%, 0%, 0.4);
-
-  --bg-primary-9: hsl(0, 0%, 8%);
-  --bg-primary-8: hsl(0, 0%, 15%);
-  --bg-primary-7: hsl(0, 0%, 22%);
-  --bg-primary-6: hsl(0, 0%, 29%);
-  --bg-primary-5: hsl(0, 0%, 36%);
+  /* 對話框背後的遮罩 */
+  --scrim: hsla(24, 12%, 3%, 0.7);
 
   --accent: hsl(18, 78%, 58%);
-  --accent-contrast: hsl(0, 0%, 0%);
+  --accent-contrast: hsl(24, 30%, 8%);
   --accent-soft: hsla(18, 78%, 58%, 0.14);
   --success: hsl(142, 60%, 50%);
 
@@ -32,16 +29,11 @@
     "Microsoft JhengHei", sans-serif;
   --ff-display: "Noto Serif TC", "PMingLiU", serif;
 
-  --fw-thin: 100;
-  --fw-regular: 400;
-  --fw-bold: 500;
-
   --fs-300: 0.8125rem;
   --fs-400: 0.875rem;
   --fs-500: 0.9375rem;
   --fs-600: 1rem;
   --fs-700: 1.875rem;
-  --fs-800: 2.5rem;
   --fs-900: 3.5rem;
 
   --size-100: 0.25rem;
@@ -53,10 +45,22 @@
   --size-700: 3rem;
   --size-800: 4rem;
   --size-900: 5rem;
+
+  /* 固定版面高度：設有上限，避免使用者切換至特大字級（150%）時過度壓縮內容視窗 */
+  --header-height: min(3rem, 56px);
+  --bottom-nav-inner-height: min(3.5rem, 64px);
+  --bottom-nav-height: calc(
+    var(--bottom-nav-inner-height) + env(safe-area-inset-bottom)
+  );
+
+  @media (min-width: 768px) {
+    --bottom-nav-height: 0px;
+  }
 }
 
 .light-mode {
-  --main-bg: hsl(0, 0%, 92%);
+  /* 暖紙白背景，卡片、彈出層等浮起表面為純白 */
+  --main-bg: hsl(40, 33%, 97%);
 
   --accent: hsl(16, 72%, 32%);
   --accent-contrast: hsl(0, 0%, 100%);
@@ -64,22 +68,17 @@
   --success: hsl(142, 70%, 30%);
 
   --bg-primary: hsl(0, 0%, 100%);
-  --bg-primary-060: hsl(0, 0%, 100%, 0.6);
-  --bg-primary-040: hsl(0, 0%, 100%, 0.4);
+  --bg-primary-9: hsl(0, 0%, 100%);
+  --bg-primary-8: hsl(36, 20%, 90%);
+  --bg-primary-7: hsl(34, 14%, 84%);
+  --bg-primary-6: hsl(32, 10%, 72%);
 
-  --bg-primary-9: hsl(0, 0%, 92%);
-  --bg-primary-8: hsl(0, 0%, 85%);
-  --bg-primary-7: hsl(0, 0%, 78%);
-  --bg-primary-6: hsl(0, 0%, 71%);
-  --bg-primary-5: hsl(0, 0%, 64%);
+  --scrim: hsla(24, 20%, 10%, 0.4);
 
-  --fg-primary: hsl(0, 0%, 0%);
-  --fg-primary-060: hsla(0, 0%, 0%, 0.6);
-  --fg-primary-040: hsla(0, 0%, 0%, 0.4);
-
-  --fg-primary-9: hsl(0, 0%, 8%);
-  --fg-primary-8: hsl(0, 0%, 15%);
-  --fg-primary-7: hsl(0, 0%, 22%);
-  --fg-primary-6: hsl(0, 0%, 29%);
-  --fg-primary-5: hsl(0, 0%, 36%);
+  --fg-primary: hsl(24, 20%, 10%);
+  --fg-primary-9: hsl(24, 15%, 15%);
+  --fg-primary-8: hsl(24, 10%, 22%);
+  --fg-primary-7: hsl(24, 8%, 28%);
+  --fg-primary-6: hsl(24, 7%, 33%);
+  --fg-primary-5: hsl(24, 6%, 38%);
 }

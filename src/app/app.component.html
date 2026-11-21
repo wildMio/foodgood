@@ -1,4 +1,4 @@
-<header class="app-header">
+<header #header class="app-header">
   <a class="brand" routerLink="/" (click)="onNavClick('/')">
     <app-icon svgIcon="goose"></app-icon>
     <span class="brand-name">{{ storeName }}</span>
@@ -18,7 +18,7 @@
   </button>
 </header>
 
-<main #mainEl class="scrollbar-color overflow-auto relative">
+<main>
   <router-outlet></router-outlet>
 </main>
 
@@ -67,12 +67,12 @@
   <fieldset class="settings-group">
     <legend>字級</legend>
     <div class="segmented">
-      @for (option of fontSizes; track option.value) {
+      @for (option of fontScales; track option.value) {
         <button
           type="button"
-          [class.is-active]="fontSize() === option.value"
-          [attr.aria-pressed]="fontSize() === option.value"
-          (click)="fontSize.set(option.value)"
+          [class.is-active]="fontScale() === option.value"
+          [attr.aria-pressed]="fontScale() === option.value"
+          (click)="fontScale.set(option.value)"
         >
           {{ option.label }}
         </button>
@@ -80,7 +80,3 @@
     </div>
   </fieldset>
 </div>
-
-@if (loadModuleIndicator$ | async) {
-  <div class="loading-indicator fixed top-0 w-full"></div>
-}

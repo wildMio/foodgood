@@ -13,7 +13,7 @@
       name="description"
       content="鵝香鵝肉餐廳位於桃園市新屋區中山路555號，招牌白斬鵝肉、客家菜、熱炒與 3,000–6,000 元合菜，份量實在、價格親民。線上查看菜單、營業時間與交通資訊。"
     />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#110f0d" />
 
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_TW" />
@@ -63,10 +63,16 @@
               matchMedia("(prefers-color-scheme: light)").matches)
           ) {
             document.body.classList.add("light-mode");
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute("content", "#faf8f5");
           }
-          var fontSize = Number(localStorage.getItem("fontSize"));
-          if (fontSize) {
-            document.documentElement.style.fontSize = fontSize + "px";
+          // 字級為百分比（舊版以 px 儲存，換算為百分比）
+          var scale = Number(localStorage.getItem("fontScale"));
+          if (!scale) {
+            scale = (Number(localStorage.getItem("fontSize")) / 16) * 100;
+          }
+          if (scale === 125 || scale === 150) {
+            document.documentElement.style.fontSize = scale + "%";
           }
         } catch (e) {}
       })();

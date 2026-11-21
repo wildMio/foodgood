@@ -11,21 +11,17 @@ import {
   viewChild,
 } from '@angular/core';
 import {
-  AsyncPipe,
   NgTemplateOutlet,
+  ViewportScroller,
   isPlatformBrowser,
 } from '@angular/common';
 import {
   IsActiveMatchOptions,
-  NavigationEnd,
-  RouteConfigLoadEnd,
-  RouteConfigLoadStart,
   Router,
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { filter, map } from 'rxjs';
 import { IconComponent } from './component/icon/icon.component';
 import { ShoppingCartService } from './service/shopping-cart.service';
 import { store } from '../assets/data/store';
@@ -38,6 +34,30 @@ const exactMatch: IsActiveMatchOptions = {
   queryParams: 'ignored',
   matrixParams: 'ignored',
 };
+
+/** 字級以百分比表示，相對於使用者在瀏覽器／系統設定的預設字級 */
+const fontScales = [
+  { value: 100, label: '標準' },
+  { value: 125, label: '大' },
+  { value: 150, label: '特大' },
+];
+
+function readFontScale(): number {
+  try {
+    const scale = Number(localStorage.getItem('fontScale'));
+    if (fontScales.some(({ value }) => value === scale)) {
+      return scale;
+    }
+    // 舊版以 px 儲存（16／20／24），換算為百分比
+    const legacy = Number(localStorage.getItem('fontSize'));
+    return (
+      fontScales.find(({ value }) => value === (legacy / 16) * 100)?.value ??
+      100
+    );
+  } catch {
+    return 100;
+  }
+}
 
 function readTheme(): Theme {
   try {
@@ -63,7 +83,6 @@ function readTheme(): Theme {
   styleUrls: ['./app.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    AsyncPipe,
     NgTemplateOutlet,
     RouterOutlet,
     RouterLink,
@@ -77,7 +96,7 @@ export class AppComponent implements OnInit {
   destroyRef = inject(DestroyRef);
   isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  mainEl = viewChild.required<ElementRef<HTMLElement>>('mainEl');
+  header = viewChild.required<ElementRef<HTMLElement>>('header');
 
   storeName = store.name;
 
@@ -118,36 +137,27 @@ export class AppComponent implements OnInit {
     { value: 'dark', label: '深色' },
   ];
 
-  fontSizes = [
-    { value: 16, label: '小' },
-    { value: 20, label: '中' },
-    { value: 24, label: '大' },
-  ];
+  fontScales = fontScales;
 
   // 預先渲染時使用預設值；實際設定由 index.html 內嵌腳本先套用，避免閃爍
   theme = signal<Theme>(this.isBrowser ? readTheme() : 'system');
 
-  fontSize = signal<number>(
-    (this.isBrowser && Number(localStorage.getItem('fontSize'))) || 16
-  );
+  fontScale = signal<number>(this.isBrowser ? readFontScale() : 100);
 
   private prefersLight = signal(
     this.isBrowser && matchMedia('(prefers-color-scheme: light)').matches
-  );
-
-  loadModuleIndicator$ = this.router.events.pipe(
-    filter(
-      (event) =>
-        event instanceof RouteConfigLoadStart ||
-        event instanceof RouteConfigLoadEnd
-    ),
-    map((event) => event instanceof RouteConfigLoadStart)
   );
 
   constructor() {
     if (!this.isBrowser) {
       return;
     }
+
+    // 路由錨點捲動時扣除 sticky 頂部列高度（依字級而變，故每次量測），並保留一點間距
+    inject(ViewportScroller).setOffset(() => [
+      0,
+      this.header().nativeElement.offsetHeight + 16,
+    ]);
 
     effect(() => {
       const theme = this.theme();
@@ -156,15 +166,21 @@ export class AppComponent implements OnInit {
       document.body.classList.toggle('light-mode', light);
       document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', light ? '#ebebeb' : '#000000');
+        ?.setAttribute('content', light ? '#faf8f5' : '#110f0d');
       localStorage.setItem('theme', theme);
       localStorage.removeItem('lightMode');
     });
 
     effect(() => {
-      const size = this.fontSize();
-      document.documentElement.style.fontSize = `${size}px`;
-      localStorage.setItem('fontSize', JSON.stringify(size));
+      const scale = this.fontScale();
+      const root = document.documentElement.style;
+      if (scale === 100) {
+        root.removeProperty('font-size');
+      } else {
+        root.fontSize = `${scale}%`;
+      }
+      localStorage.setItem('fontScale', String(scale));
+      localStorage.removeItem('fontSize');
     });
   }
 
@@ -179,7 +195,7 @@ export class AppComponent implements OnInit {
     if (fragment) {
       document.getElementById(fragment)?.scrollIntoView({ behavior: 'smooth' });
     } else {
-      this.mainEl().nativeElement.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 
@@ -195,15 +211,5 @@ export class AppComponent implements OnInit {
     this.destroyRef.onDestroy(() =>
       media.removeEventListener('change', onChange)
     );
-
-    // 頁面捲動容器為 <main>，換頁時需自行回到頂端（錨點交由頁面處理）
-    this.router.events
-      .pipe(
-        filter(
-          (event): event is NavigationEnd => event instanceof NavigationEnd
-        ),
-        filter((event) => !event.urlAfterRedirects.includes('#'))
-      )
-      .subscribe(() => this.mainEl().nativeElement.scrollTo({ top: 0 }));
   }
 }
