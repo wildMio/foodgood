@@ -4,14 +4,62 @@
 
 .collections {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   gap: var(--size-400);
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* 手機：以價位切換，一次顯示一份；平板以上並排比較 */
+.tier-picker {
+  margin-bottom: var(--size-400);
+
+  button {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.card {
+  transition: border-color 0.2s;
+
+  &.is-highlighted {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  &:not(.is-selected) {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .tier-picker {
+    display: none;
+  }
+
+  .card:not(.is-selected) {
+    display: grid;
+  }
+}
+
+.card-head {
+  align-items: center;
 }
 
 .collection-price {
   font-size: var(--fs-700);
   font-weight: 700;
   line-height: 1.2;
+}
+
+.diff {
+  color: var(--accent);
+  font-size: var(--fs-400);
 }
 
 .collection-items {
@@ -25,13 +73,30 @@
   li::marker {
     color: var(--fg-primary-5);
   }
+
+  .badge {
+    margin-inline-start: var(--size-100);
+    vertical-align: 0.1em;
+  }
 }
 
+/* 訂位按鈕：手機固定在底部導覽上方，隨時可撥 */
 .reserve {
+  position: sticky;
+  bottom: var(--bottom-nav-height);
   display: grid;
-  justify-items: center;
-  gap: var(--size-300);
-  margin-block: var(--size-600);
-  text-align: center;
-  color: var(--fg-primary-6);
+  margin-inline: calc(var(--size-400) * -1);
+  padding: var(--size-500) var(--size-400) var(--size-300);
+  background: linear-gradient(transparent, var(--main-bg) 40%);
+
+  .cta {
+    justify-content: center;
+  }
+
+  @media (min-width: 768px) {
+    position: static;
+    justify-items: center;
+    margin-block: var(--size-400) var(--size-600);
+    background: none;
+  }
 }

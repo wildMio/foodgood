@@ -10,7 +10,7 @@
   color: var(--fg-primary);
 
   &::backdrop {
-    background-color: var(--bg-primary-060);
+    background-color: var(--scrim);
   }
 
   &[open] {
@@ -18,7 +18,7 @@
   }
 
   @media (min-width: 600px) {
-    max-width: 480px;
+    max-width: 500px;
     max-height: 80dvh;
     margin: auto;
     border-radius: 16px;
@@ -35,10 +35,11 @@
 .sheet-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--size-200);
 }
 
 .sheet-title {
+  margin-inline-end: auto;
   font-size: 1.25rem;
   font-weight: 700;
 }
@@ -57,6 +58,46 @@
   border-bottom: 1px solid var(--bg-primary-7);
 }
 
+.presenting-qty {
+  display: none;
+  margin-inline-start: var(--size-200);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-100);
+}
+
+.stepper-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  border: 1px solid var(--bg-primary-6);
+  border-radius: 9999px;
+  background-color: var(--bg-primary-8);
+  color: var(--fg-primary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  --icon-size: 16px;
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--fg-primary-5);
+    }
+  }
+}
+
+.stepper-value {
+  min-width: 1.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .remove {
   --icon-size: 18px;
   color: var(--fg-primary-5);
@@ -67,7 +108,12 @@
   gap: var(--size-200);
 }
 
+.sheet-actions {
+  flex-wrap: wrap;
+}
+
 .total {
+  margin-inline-start: auto;
   font-size: 1.125rem;
 
   strong {
@@ -91,6 +137,34 @@
 
 .empty {
   padding: var(--size-600) 0;
+}
+
+/* 給店員看：放大品項、顯示份數、隱藏編輯操作 */
+.is-presenting {
+  .sheet-list {
+    max-height: 60dvh;
+  }
+
+  .sheet-row {
+    grid-template-columns: 1fr auto;
+    padding-block: var(--size-300);
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .presenting-qty {
+    display: inline;
+  }
+
+  .stepper,
+  .remove {
+    display: none;
+  }
+
+  .clear,
+  .copy-wrap {
+    visibility: hidden;
+  }
 }
 
 @keyframes sheet-in {

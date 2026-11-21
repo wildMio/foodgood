@@ -9,17 +9,17 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 
 import { goose } from '../../assets/data/goose';
 import { IconComponent } from '../component/icon/icon.component';
 import { CheckoutDialogComponent } from '../checkout-dialog/checkout-dialog.component';
-import { OverlayService } from '../service/overlay.service';
 import { ShoppingCartService } from '../service/shopping-cart.service';
 
 interface Price {
   key: string;
   size: string;
-  value: string;
+  value: number;
 }
 
 @Component({
@@ -27,32 +27,32 @@ interface Price {
   templateUrl: './menu.component.html',
   styleUrls: ['./menu.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [DecimalPipe, IconComponent, CheckoutDialogComponent],
 })
 export class MenuComponent {
   cart = inject(ShoppingCartService);
-  overlayService = inject(OverlayService);
 
   mainProduct = { label: '招牌鵝肉' };
 
+  cartOpen = signal(false);
+
   // 每個品項固定兩個價格欄位（小／大），只有單一價格時靠右對齊
   classifies = goose.classifies.map((classify, index) => {
-    const sizes = classify.tags.map((tag) => tag.label);
-    const offset = 2 - sizes.length;
+    const offset = 2 - classify.sizes.length;
     return {
       id: `category-${index}`,
       label: classify.label,
-      sizes: [...Array(offset).fill(''), ...sizes],
+      sizes: [...Array(offset).fill(''), ...classify.sizes],
       items: classify.items.map((item) => ({
         label: item.label,
         prices: [
           ...Array(offset).fill(null),
-          ...item.tags.map((tag, i): Price | null =>
-            tag.value
+          ...item.prices.map((value, i): Price | null =>
+            value !== null
               ? {
-                  key: ShoppingCartService.key(item.label, tag.value),
-                  size: sizes[i],
-                  value: tag.value,
+                  key: ShoppingCartService.key(item.label, value),
+                  size: classify.sizes[i] ?? '',
+                  value,
                 }
               : null
           ),
@@ -72,6 +72,15 @@ export class MenuComponent {
 
     // 依捲動位置標示目前分類
     afterNextRender(() => {
+      if (typeof IntersectionObserver === 'undefined') {
+        return;
+      }
+
+      const topOffset =
+        Math.ceil(
+          this.chipBar().nativeElement.getBoundingClientRect().bottom
+        ) || 120;
+
       const observer = new IntersectionObserver(
         (entries) => {
           const visible = entries.find((entry) => entry.isIntersecting);
@@ -79,7 +88,7 @@ export class MenuComponent {
             this.setActive(visible.target.id);
           }
         },
-        { rootMargin: '-120px 0px -70% 0px' }
+        { rootMargin: `-${topOffset + 12}px 0px -70% 0px` }
       );
       this.sections().forEach(({ nativeElement }) =>
         observer.observe(nativeElement)
@@ -135,6 +144,6 @@ export class MenuComponent {
   }
 
   openCart() {
-    this.overlayService.open(CheckoutDialogComponent);
+    this.cartOpen.set(true);
   }
 }

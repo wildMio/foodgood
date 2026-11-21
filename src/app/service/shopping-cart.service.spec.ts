@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 
-import { ShoppingCartService } from './shopping-cart.service';
+import { CART_TTL, ShoppingCartService } from './shopping-cart.service';
 
 describe('ShoppingCartService', () => {
   let service: ShoppingCartService;
-  const item = { label: '薑絲大腸', tag: '小', value: '200' };
+  const item = { label: '薑絲大腸', tag: '小', value: 200 };
 
   beforeEach(() => {
     localStorage.clear();
@@ -14,13 +14,33 @@ describe('ShoppingCartService', () => {
 
   it('should toggle items and compute count and total', () => {
     service.toggle(item);
-    service.toggle({ label: '糖醋排骨', tag: '大', value: '300' });
+    service.toggle({ label: '糖醋排骨', tag: '大', value: 300 });
     expect(service.count()).toBe(2);
     expect(service.total()).toBe(500);
 
     service.toggle(item);
     expect(service.count()).toBe(1);
     expect(service.total()).toBe(300);
+  });
+
+  it('should increment and decrement item quantities and remove at zero', () => {
+    const key = ShoppingCartService.key('白飯１碗', 10);
+    service.toggle({ label: '白飯１碗', tag: '', value: 10 });
+    service.increment(key);
+    service.increment(key);
+
+    expect(service.quantityOf(key)).toBe(3);
+    expect(service.count()).toBe(3);
+    expect(service.total()).toBe(30);
+
+    service.decrement(key);
+    expect(service.quantityOf(key)).toBe(2);
+    expect(service.total()).toBe(20);
+
+    service.decrement(key);
+    service.decrement(key);
+    expect(service.has(key)).toBe(false);
+    expect(service.count()).toBe(0);
   });
 
   it('should count main product without adding to total', () => {
@@ -35,27 +55,65 @@ describe('ShoppingCartService', () => {
     service.toggleMainProduct({ label: '招牌鵝肉' });
     TestBed.tick();
     expect(JSON.parse(localStorage.getItem('selectedItems')!)).toEqual([
-      ['薑絲大腸-200', item],
+      ['薑絲大腸-200', { ...item, quantity: 1 }],
     ]);
     expect(localStorage.getItem('mainProduct')).toContain('招牌鵝肉');
+    expect(Number(localStorage.getItem('cartUpdatedAt'))).toBeGreaterThan(0);
   });
 
-  it('should merge stored items with changes made before restore', () => {
-    const stored = { label: '糖醋排骨', tag: '大', value: '300' };
+  it('should migrate legacy stored items without quantity and merge changes', () => {
+    const legacy = { label: '糖醋排骨', tag: '大', value: '300' };
     localStorage.setItem(
       'selectedItems',
-      JSON.stringify([['糖醋排骨-300', stored]])
+      JSON.stringify([['糖醋排骨-300', legacy]])
     );
+    localStorage.setItem('cartUpdatedAt', String(Date.now()));
     service.toggle(item);
     TestBed.tick();
     expect(service.count()).toBe(2);
-    expect(JSON.parse(localStorage.getItem('selectedItems')!).length).toBe(2);
+    expect(service.total()).toBe(500);
+    expect(service.quantityOf('糖醋排骨-300')).toBe(1);
   });
 
-  it('should clear everything', () => {
+  it('should discard expired or untimestamped stored lists', () => {
+    localStorage.setItem(
+      'selectedItems',
+      JSON.stringify([['薑絲大腸-200', { ...item, quantity: 1 }]])
+    );
+    localStorage.setItem('mainProduct', JSON.stringify({ label: '招牌鵝肉' }));
+    localStorage.setItem('cartUpdatedAt', String(Date.now() - CART_TTL - 1));
+    TestBed.tick();
+    expect(service.count()).toBe(0);
+    expect(localStorage.getItem('selectedItems')).toBe('[]');
+    expect(localStorage.getItem('mainProduct')).toBeNull();
+    expect(localStorage.getItem('cartUpdatedAt')).toBeNull();
+  });
+
+  it('should clear everything and restore from snapshot', () => {
     service.toggle(item);
     service.toggleMainProduct({ label: '招牌鵝肉' });
-    service.clear();
+    const snapshot = service.clear();
     expect(service.count()).toBe(0);
+
+    service.restore(snapshot);
+    expect(service.count()).toBe(2);
+    expect(service.total()).toBe(200);
+  });
+
+  it('should format selected items as readable plain text', () => {
+    service.toggleMainProduct({ label: '招牌鵝肉' });
+    service.toggle(item);
+    service.toggle({ label: '白飯１碗', tag: '', value: 10 });
+    service.increment(ShoppingCartService.key('白飯１碗', 10));
+
+    expect(service.formatText()).toBe(
+      [
+        '鵝香鵝肉餐廳 點餐清單',
+        '- 招牌鵝肉（時價）',
+        '- 薑絲大腸（小） $200',
+        '- 白飯１碗 ×2 $20',
+        '合計：$220＋時價',
+      ].join('\n')
+    );
   });
 });

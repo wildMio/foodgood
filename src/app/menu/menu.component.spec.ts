@@ -6,12 +6,14 @@ import { ShoppingCartService } from '../service/shopping-cart.service';
 describe('MenuComponent', () => {
   let fixture: ComponentFixture<MenuComponent>;
   let element: HTMLElement;
+  let cart: ShoppingCartService;
 
   beforeEach(async () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       imports: [MenuComponent],
     });
+    cart = TestBed.inject(ShoppingCartService);
     fixture = TestBed.createComponent(MenuComponent);
     element = fixture.nativeElement;
     await fixture.whenStable();
@@ -36,7 +38,26 @@ describe('MenuComponent', () => {
     await fixture.whenStable();
 
     expect(price.getAttribute('aria-pressed')).toBe('true');
-    expect(TestBed.inject(ShoppingCartService).count()).toBe(1);
+    expect(cart.count()).toBe(1);
     expect(element.querySelector('.summary')?.textContent).toContain('$200');
+  });
+
+  it('should display quantity badge when an item has multiple servings and open dialog declaratively', async () => {
+    const key = ShoppingCartService.key('薑絲大腸', 200);
+    cart.toggle({ label: '薑絲大腸', tag: '小', value: 200 });
+    cart.increment(key);
+    await fixture.whenStable();
+
+    expect(element.querySelector('.qty-badge')?.textContent?.trim()).toBe('×2');
+
+    element.querySelector<HTMLButtonElement>('.summary')!.click();
+    await fixture.whenStable();
+
+    const dialog = element.querySelector('app-checkout-dialog dialog');
+    expect(dialog).toBeTruthy();
+
+    (dialog as HTMLDialogElement).close();
+    await fixture.whenStable();
+    expect(element.querySelector('app-checkout-dialog')).toBeNull();
   });
 });

@@ -14,8 +14,78 @@
   }
 }
 
+.hero-inner {
+  display: grid;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+
 .hero-content {
+  display: grid;
+  justify-items: center;
   gap: var(--size-300);
+  text-align: center;
+}
+
+.hero-actions {
+  justify-content: center;
+}
+
+.hero-card {
+  display: none;
+}
+
+/* 桌機：左文右資訊卡，靠左對齊，填滿原本空白的兩側 */
+@media (min-width: 1024px) {
+  .hero {
+    padding-block: var(--size-800);
+    background:
+      radial-gradient(ellipse at 20% 0%, var(--accent-soft), transparent 60%),
+      var(--main-bg);
+  }
+
+  .hero-inner {
+    grid-template-columns: 1fr 22rem;
+    align-items: center;
+    gap: var(--size-700);
+    padding-inline: var(--size-400);
+  }
+
+  .hero-content {
+    justify-items: start;
+    text-align: start;
+
+    > .status-slot {
+      display: none;
+    }
+  }
+
+  .hero-actions {
+    justify-content: start;
+  }
+
+  .hero-card {
+    display: grid;
+    gap: var(--size-300);
+    height: auto;
+    padding: var(--size-500);
+  }
+}
+
+.hero-card .eyebrow {
+  margin-bottom: 0;
+}
+
+.hero-facts {
+  display: grid;
+  gap: var(--size-300);
+  padding-block: var(--size-300);
+  border-block: 1px solid var(--bg-primary-7);
+
+  dt {
+    color: var(--fg-primary-5);
+    font-size: var(--fs-400);
+  }
 }
 
 .hero-logo {
@@ -47,6 +117,16 @@
   color: var(--fg-primary-6);
   font-size: var(--fs-400);
   text-decoration: none;
+}
+
+/* 桌機：標題與內文左右並排 */
+.about {
+  @media (min-width: 1024px) {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    align-items: start;
+    column-gap: var(--size-700);
+  }
 }
 
 .dish-list {
@@ -91,9 +171,14 @@
 .card-link {
   transition: border-color 0.2s;
 
-  &:hover,
   &:focus-visible {
     border-color: var(--accent);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--accent);
+    }
   }
 }
 

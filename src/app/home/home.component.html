@@ -1,35 +1,77 @@
-<section class="hero grid place-items-center text-center">
-  <div class="hero-content grid gap-16 place-items-center">
-    <app-icon class="hero-logo" svgIcon="goose"></app-icon>
-    <p class="eyebrow">桃園・新屋</p>
-    <h1 class="hero-title">{{ store.name }}</h1>
-    <p class="hero-slogan">{{ store.slogan }}</p>
-    <div class="flex flex-wrap justify-center gap-8">
-      <a class="cta cta-primary" routerLink="/menu">
-        <app-icon svgIcon="restaurant"></app-icon>查看菜單
-      </a>
-      <a class="cta" [href]="store.phoneHref">
-        <app-icon svgIcon="phone"></app-icon>電話訂位
-      </a>
-    </div>
-    <div class="status-slot">
-      @if (status(); as status) {
-        <a
-          class="status flex items-center gap-8"
-          routerLink="/"
-          fragment="info"
-        >
-          <span class="status-dot" [class.is-open]="status.open"></span>
-          {{ status.label }}・{{ status.hint }}
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-content">
+      <app-icon class="hero-logo" svgIcon="goose"></app-icon>
+      <p class="eyebrow">桃園・新屋</p>
+      <h1 class="hero-title">{{ store.name }}</h1>
+      <p class="hero-slogan">{{ store.slogan }}</p>
+      <div class="hero-actions flex flex-wrap gap-8">
+        <a class="cta cta-primary" routerLink="/menu">
+          <app-icon svgIcon="restaurant"></app-icon>查看菜單
         </a>
-      }
+        <a class="cta" [href]="store.phoneHref">
+          <app-icon svgIcon="phone"></app-icon>電話訂位
+        </a>
+      </div>
+      <div class="status-slot">
+        @if (status(); as status) {
+          <a
+            class="status flex items-center gap-8"
+            routerLink="/"
+            fragment="info"
+          >
+            <span class="status-dot" [class.is-open]="status.open"></span>
+            {{ status.label }}・{{ status.hint }}
+          </a>
+        }
+      </div>
     </div>
+
+    <!-- 桌機：一進站就看得到營業狀態、時段與聯絡方式 -->
+    <aside class="hero-card card" aria-labelledby="hero-card-title">
+      <p id="hero-card-title" class="eyebrow">今日營業</p>
+      <div class="status-slot hero-card-status">
+        @if (status(); as status) {
+          <span class="flex items-center gap-8">
+            <span class="status-dot" [class.is-open]="status.open"></span>
+            {{ status.label }}・{{ status.hint }}
+          </span>
+        }
+      </div>
+      <dl class="hero-facts">
+        <div>
+          <dt>營業時段</dt>
+          <dd>每日 {{ hoursText }}</dd>
+        </div>
+        <div>
+          <dt>地址</dt>
+          <dd>
+            <a
+              class="link"
+              [href]="store.mapUrl"
+              target="_blank"
+              rel="noopener"
+              >{{ store.address }}</a
+            >
+          </dd>
+        </div>
+        <div>
+          <dt>電話</dt>
+          <dd>
+            <a class="link" [href]="store.phoneHref">{{ store.phone }}</a>
+          </dd>
+        </div>
+      </dl>
+      <a class="link" routerLink="/" fragment="info">交通與停車資訊 →</a>
+    </aside>
   </div>
 </section>
 
-<section class="section" aria-labelledby="about-title">
-  <p class="eyebrow">品牌故事</p>
-  <h2 id="about-title" class="section-title">一盤鵝肉，新屋的好味道</h2>
+<section class="section about" aria-labelledby="about-title">
+  <div>
+    <p class="eyebrow">品牌故事</p>
+    <h2 id="about-title" class="section-title">一盤鵝肉，新屋的好味道</h2>
+  </div>
   <div class="grid gap-16 prose">
     @for (paragraph of store.intro; track $index) {
       <p>{{ paragraph }}</p>
@@ -72,7 +114,11 @@
   <ul role="list" class="collections">
     @for (collection of collections; track collection.price) {
       <li>
-        <a class="card card-link" routerLink="/menu-collection">
+        <a
+          class="card card-link"
+          routerLink="/menu-collection"
+          [fragment]="collection.fragment"
+        >
           <span class="price price-lg">${{ collection.price }}</span>
           <span class="muted">{{ collection.count }} 道菜</span>
         </a>

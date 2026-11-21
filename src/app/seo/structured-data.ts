@@ -98,13 +98,11 @@ export function menuJsonLd() {
         hasMenuItem: classify.items.map((item) => ({
           '@type': 'MenuItem',
           name: item.label,
-          offers: item.tags
-            .map((tag, index) => ({
-              ...tag,
-              size: classify.tags[index]?.label,
-            }))
-            .filter((tag) => tag.value)
-            .map((tag) => offer(tag.value, tag.size || undefined)),
+          offers: item.prices.flatMap((price, index) =>
+            price === null
+              ? []
+              : [offer(price, classify.sizes[index] || undefined)]
+          ),
         })),
       })),
     ],
@@ -124,9 +122,9 @@ export function collectionJsonLd() {
       name: '合菜',
       hasMenuItem: gooseCollection.map((collection) => ({
         '@type': 'MenuItem',
-        name: `${Number(collection.label).toLocaleString('zh-TW')} 元合菜`,
-        description: collection.items.map((item) => item.trim()).join('、'),
-        offers: offer(collection.label),
+        name: `${collection.price.toLocaleString('zh-TW')} 元合菜`,
+        description: collection.items.join('、'),
+        offers: offer(collection.price),
       })),
     },
   };

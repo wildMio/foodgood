@@ -8,10 +8,10 @@ import {
   signal,
 } from '@angular/core';
 
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { goose, gooseCollection } from '../../assets/data/goose';
+import { collectionId } from '../util/collection-id';
 import { BusinessPeriod, store } from '../../assets/data/store';
 import { IconComponent } from '../component/icon/icon.component';
 
@@ -56,7 +56,6 @@ export function getOpenStatus(hours: BusinessPeriod[], now = new Date()) {
   imports: [RouterLink, IconComponent],
 })
 export class HomeComponent {
-  route = inject(ActivatedRoute);
   elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   destroyRef = inject(DestroyRef);
 
@@ -83,12 +82,9 @@ export class HomeComponent {
     for (const classify of goose.classifies) {
       const item = classify.items.find((item) => item.label === label);
       if (item) {
-        const prices = item.tags
-          .map((tag, index) => ({
-            size: classify.tags[index]?.label ?? '',
-            value: tag.value,
-          }))
-          .filter(({ value }) => value);
+        const prices = item.prices.flatMap((value, index) =>
+          value === null ? [] : [{ size: classify.sizes[index] ?? '', value }]
+        );
         const priceText = prices
           .map(({ size, value }) => `${size ? `${size} ` : ''}$${value}`)
           .join('／');
@@ -99,17 +95,18 @@ export class HomeComponent {
   });
 
   collections = gooseCollection.map((collection) => ({
-    price: Number(collection.label).toLocaleString('zh-TW'),
+    fragment: collectionId(collection.price),
+    price: collection.price.toLocaleString('zh-TW'),
     count: collection.items.length,
   }));
 
   constructor() {
-    // 僅在瀏覽器執行：計算營業狀態、處理錨點捲動（頁面捲動容器為 <main>）
+    // 僅在瀏覽器執行：計算營業狀態、延後載入地圖（錨點捲動由路由處理）
     afterNextRender(() => {
       this.status.set(getOpenStatus(store.hours));
 
       const info = this.elementRef.nativeElement.querySelector('#info');
-      if (info) {
+      if (info && typeof IntersectionObserver !== 'undefined') {
         const observer = new IntersectionObserver(
           ([entry]) => {
             if (entry.isIntersecting) {
@@ -122,15 +119,6 @@ export class HomeComponent {
         observer.observe(info);
         this.destroyRef.onDestroy(() => observer.disconnect());
       }
-      this.route.fragment
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe((fragment) => {
-          if (fragment) {
-            this.elementRef.nativeElement
-              .querySelector(`#${CSS.escape(fragment)}`)
-              ?.scrollIntoView({ behavior: 'smooth' });
-          }
-        });
     });
   }
 }

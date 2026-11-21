@@ -1,22 +1,24 @@
 <div class="page">
   <header class="page-header">
     <h1 class="page-title">菜單</h1>
-    <p class="muted">點選價格加入清單，點餐時方便對照。</p>
+    <p class="muted">點選價格加入清單，點餐時方便對照；清單內可調整份數。</p>
   </header>
 
-  <nav #chipBar class="chip-bar chips" aria-label="菜單分類">
-    @for (classify of classifies; track classify.id) {
-      <button
-        type="button"
-        class="chip"
-        [attr.data-target]="classify.id"
-        [class.is-active]="activeId() === classify.id"
-        [attr.aria-current]="activeId() === classify.id ? 'true' : null"
-        (click)="scrollTo(classify.id)"
-      >
-        {{ classify.label }}
-      </button>
-    }
+  <nav class="chip-bar" aria-label="菜單分類">
+    <div #chipBar class="chip-scroller chips">
+      @for (classify of classifies; track classify.id) {
+        <button
+          type="button"
+          class="chip"
+          [attr.data-target]="classify.id"
+          [class.is-active]="activeId() === classify.id"
+          [attr.aria-current]="activeId() === classify.id ? 'true' : null"
+          (click)="scrollTo(classify.id)"
+        >
+          {{ classify.label }}
+        </button>
+      }
+    </div>
   </nav>
 
   <section class="feature" aria-label="招牌">
@@ -32,9 +34,7 @@
       [attr.aria-pressed]="!!cart.mainProduct()"
       (click)="cart.toggleMainProduct(mainProduct)"
     >
-      @if (cart.mainProduct()) {
-        <app-icon svgIcon="check"></app-icon>
-      }
+      <app-icon [svgIcon]="cart.mainProduct() ? 'check' : 'add'"></app-icon>
       時價
     </button>
   </section>
@@ -58,20 +58,27 @@
             <span class="menu-name">{{ item.label }}</span>
             @for (price of item.prices; track $index) {
               @if (price) {
+                @let qty = cart.quantityOf(price.key);
                 <button
                   type="button"
                   class="price-toggle"
-                  [class.is-selected]="cart.has(price.key)"
-                  [attr.aria-pressed]="cart.has(price.key)"
+                  [class.is-selected]="qty > 0"
+                  [attr.aria-pressed]="qty > 0"
                   [attr.aria-label]="
-                    item.label + ' ' + price.size + ' ' + price.value + ' 元'
+                    item.label +
+                    (price.size ? ' ' + price.size : '') +
+                    ' ' +
+                    price.value +
+                    ' 元' +
+                    (qty > 1 ? '，已選 ' + qty + ' 份' : '')
                   "
                   (click)="togglePrice(item.label, price)"
                 >
-                  @if (cart.has(price.key)) {
-                    <app-icon svgIcon="check"></app-icon>
-                  }
+                  <app-icon [svgIcon]="qty > 0 ? 'check' : 'add'"></app-icon>
                   {{ price.value }}
+                  @if (qty > 1) {
+                    <span class="qty-badge">×{{ qty }}</span>
+                  }
                 </button>
               } @else {
                 <span></span>
@@ -91,7 +98,7 @@
     <button type="button" class="summary" (click)="openCart()">
       <span class="summary-count">{{ cart.count() }}</span>
       <span class="summary-total">
-        ${{ cart.total() }}
+        ${{ cart.total() | number }}
         @if (cart.mainProduct()) {
           <small>＋時價</small>
         }
@@ -99,4 +106,8 @@
       <span class="summary-action">查看清單</span>
     </button>
   </div>
+}
+
+@if (cartOpen()) {
+  <app-checkout-dialog (closed)="cartOpen.set(false)"></app-checkout-dialog>
 }

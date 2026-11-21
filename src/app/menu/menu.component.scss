@@ -1,16 +1,28 @@
 :host {
   display: block;
-  --chip-bar-height: 3.25rem;
+  --chip-bar-height: min(3.25rem, 56px);
 }
 
 .chip-bar {
   position: sticky;
-  top: 0;
+  top: var(--header-height);
   z-index: 2;
   height: var(--chip-bar-height);
   margin-inline: calc(var(--size-400) * -1);
-  padding-inline: var(--size-400);
   background-color: var(--main-bg);
+}
+
+/* 左右邊緣淡出，提示分類可橫向滑動 */
+.chip-scroller {
+  height: 100%;
+  padding-inline: var(--size-400);
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--size-400),
+    #000 calc(100% - var(--size-500)),
+    transparent
+  );
 }
 
 .feature {
@@ -25,30 +37,31 @@
   background-color: var(--accent-soft);
 }
 
+.feature .price-toggle:not(.is-selected) {
+  border-color: var(--bg-primary-6);
+}
+
 .feature-title {
   font-size: 1.25rem;
   font-weight: 700;
 }
 
 .category {
+  /* 頂部列已由 html 的 scroll-padding-top 扣除，這裡只需再扣分類列 */
   scroll-margin-top: var(--chip-bar-height);
   margin-bottom: var(--size-500);
 }
 
 .menu-grid {
   display: grid;
-  grid-template-columns: 1fr repeat(2, 3.75rem);
+  grid-template-columns: 1fr repeat(2, minmax(3.75rem, auto));
   align-items: center;
   gap: var(--size-200);
 }
 
 .category-header {
-  position: sticky;
-  top: var(--chip-bar-height);
-  z-index: 1;
   padding: var(--size-200) 0;
   border-bottom: 2px solid var(--accent);
-  background-color: var(--main-bg);
 
   h2 {
     font-family: var(--ff-display);
@@ -72,6 +85,12 @@
   line-height: 1.4;
 }
 
+.qty-badge {
+  margin-inline-start: 2px;
+  font-size: var(--fs-300);
+  font-weight: 700;
+}
+
 .footnote {
   padding-bottom: var(--size-500);
   font-size: var(--fs-300);
@@ -80,7 +99,8 @@
 
 .summary-bar {
   position: sticky;
-  bottom: 0;
+  bottom: var(--bottom-nav-height);
+  animation: rise-in 0.2s ease-out;
   z-index: 2;
   padding: var(--size-200) var(--size-400) var(--size-300);
   background: linear-gradient(transparent, var(--main-bg) 30%);
@@ -92,7 +112,7 @@
   gap: var(--size-300);
   width: 100%;
   max-width: 720px;
-  min-height: 3.25rem;
+  min-height: min(3.25rem, 56px);
   margin-inline: auto;
   padding: 0 var(--size-400);
   border: 0;
@@ -120,4 +140,11 @@
 
 .summary-action {
   margin-inline-start: auto;
+}
+
+@keyframes rise-in {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
 }

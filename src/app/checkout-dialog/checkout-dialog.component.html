@@ -1,15 +1,27 @@
 <dialog
   #dialog
   class="sheet"
+  [attr.closedby]="'any'"
+  [class.is-presenting]="presenting()"
   aria-labelledby="cart-title"
   (close)="onClose()"
-  (click)="closeOnBackdrop($event)"
 >
   <div class="sheet-body">
     <header class="sheet-header">
       <h2 id="cart-title" class="sheet-title">
         已選品項 <span class="muted">{{ cart.count() }}</span>
       </h2>
+      @if (cart.count()) {
+        <button
+          type="button"
+          class="chip"
+          [class.is-active]="presenting()"
+          [attr.aria-pressed]="presenting()"
+          (click)="presenting.set(!presenting())"
+        >
+          放大給店員看
+        </button>
+      }
       <button
         type="button"
         class="icon-button"
@@ -21,27 +33,6 @@
     </header>
 
     @if (cart.count()) {
-      @if (cart.items().size > 1) {
-        <div class="sort chips" role="group" aria-label="排序方式">
-          @for (option of sortOptions; track option.type) {
-            <button
-              type="button"
-              class="chip"
-              [class.is-active]="sortType() === option.type"
-              [attr.aria-pressed]="sortType() === option.type"
-              (click)="changeSort(option.type)"
-            >
-              {{ option.label }}
-              @if (sortType() === option.type) {
-                <span aria-hidden="true">{{
-                  sort() === "asc" ? "↑" : "↓"
-                }}</span>
-              }
-            </button>
-          }
-        </div>
-      }
-
       <ul role="list" class="sheet-list">
         @if (cart.mainProduct(); as mainProduct) {
           <li class="sheet-row">
@@ -51,7 +42,7 @@
               type="button"
               class="icon-button remove"
               [attr.aria-label]="'移除 ' + mainProduct.label"
-              (click)="cart.mainProduct.set(null)"
+              (click)="cart.removeMainProduct()"
             >
               <app-icon svgIcon="close"></app-icon>
             </button>
@@ -59,33 +50,82 @@
         }
         @for (item of items(); track item.key) {
           <li class="sheet-row">
-            <span>
+            <span class="sheet-item-name">
               {{ item.label }}
               @if (item.tag) {
                 <small class="muted">{{ item.tag }}</small>
               }
+              @if (item.quantity > 1) {
+                <span class="presenting-qty">×{{ item.quantity }}</span>
+              }
             </span>
-            <span class="price">${{ item.value }}</span>
-            <button
-              type="button"
-              class="icon-button remove"
-              [attr.aria-label]="'移除 ' + item.label"
-              (click)="cart.remove(item.key)"
+            <span class="price"
+              >${{ item.value * item.quantity | number }}</span
             >
-              <app-icon svgIcon="close"></app-icon>
-            </button>
+            <div
+              class="stepper"
+              role="group"
+              [attr.aria-label]="item.label + ' 數量'"
+            >
+              <button
+                type="button"
+                class="stepper-btn"
+                [attr.aria-label]="
+                  item.quantity === 1
+                    ? '移除 ' + item.label
+                    : '減少 ' + item.label + ' 數量'
+                "
+                (click)="cart.decrement(item.key)"
+              >
+                <app-icon svgIcon="remove"></app-icon>
+              </button>
+              <span class="stepper-value">{{ item.quantity }}</span>
+              <button
+                type="button"
+                class="stepper-btn"
+                [attr.aria-label]="'增加 ' + item.label + ' 數量'"
+                (click)="cart.increment(item.key)"
+              >
+                <app-icon svgIcon="add"></app-icon>
+              </button>
+            </div>
           </li>
         }
       </ul>
 
       <footer class="sheet-footer">
-        <div class="flex items-center justify-between">
-          <button type="button" class="link-button" (click)="cart.clear()">
-            清空
-          </button>
+        <div class="sheet-actions flex items-center justify-between gap-8">
+          <div class="flex items-center gap-8">
+            <button type="button" class="link-button clear" (click)="clear()">
+              清空
+            </button>
+            <span class="copy-control copy-wrap">
+              <button
+                type="button"
+                class="copy-button"
+                [attr.data-copied]="copyState() === 'copied' ? '' : null"
+                [attr.data-failed]="copyState() === 'failed' ? '' : null"
+                (click)="copyList()"
+              >
+                <app-icon
+                  [svgIcon]="
+                    copyState() === 'copied' ? 'check' : 'content-copy'
+                  "
+                ></app-icon>
+                複製清單
+              </button>
+              <span
+                class="copy-status"
+                role="status"
+                [class.is-visible]="!!copyMessage()"
+              >
+                {{ copyMessage() }}
+              </span>
+            </span>
+          </div>
           <p class="total">
             合計
-            <strong class="price">${{ cart.total() }}</strong>
+            <strong class="price">${{ cart.total() | number }}</strong>
             @if (cart.mainProduct()) {
               <span class="muted">＋時價</span>
             }
@@ -97,10 +137,30 @@
       </footer>
     } @else {
       <div class="empty grid gap-16 place-items-center text-center">
-        <p class="muted">尚未選擇任何品項</p>
-        <a class="cta cta-primary" routerLink="/menu" (click)="dialog.close()">
-          瀏覽菜單
-        </a>
+        @if (cleared(); as snapshot) {
+          <p class="muted" role="status">已清空清單</p>
+          <div class="flex flex-wrap justify-center gap-8">
+            <button
+              type="button"
+              class="cta cta-primary"
+              (click)="undoClear(snapshot)"
+            >
+              復原
+            </button>
+            <button type="button" class="cta" (click)="dialog.close()">
+              繼續瀏覽菜單
+            </button>
+          </div>
+        } @else {
+          <p class="muted">尚未選擇任何品項</p>
+          <button
+            type="button"
+            class="cta cta-primary"
+            (click)="dialog.close()"
+          >
+            繼續瀏覽菜單
+          </button>
+        }
       </div>
     }
   </div>

@@ -1,27 +1,88 @@
 <div class="page page-wide">
   <header class="page-header">
     <h1 class="page-title">精選合菜</h1>
-    <p class="muted">適合家庭聚餐與宴客，建議提前來電預訂。</p>
+    <p class="muted">
+      適合家庭聚餐與宴客，建議提前來電預訂。內容與價格可能依季節調整，以店家說明為準。
+    </p>
   </header>
 
+  <div class="tier-picker segmented" role="group" aria-label="選擇合菜價位">
+    @for (classify of classifies; track classify.id) {
+      <button
+        type="button"
+        [class.is-active]="selectedId() === classify.id"
+        [attr.aria-pressed]="selectedId() === classify.id"
+        [attr.aria-controls]="classify.id"
+        (click)="selectTier(classify.id)"
+      >
+        ${{ classify.price | number }}
+      </button>
+    }
+  </div>
+
   <ul role="list" class="collections">
-    @for (classify of classifies; track classify.label) {
-      <li class="card">
-        <h2 class="collection-price price">${{ classify.label | number }}</h2>
-        <p class="muted">{{ classify.items.length }} 道菜</p>
+    @for (classify of classifies; track classify.id) {
+      @let feedback =
+        copyFeedback()?.id === classify.id ? copyFeedback() : null;
+      <li
+        class="card"
+        [id]="classify.id"
+        [class.is-selected]="selectedId() === classify.id"
+        [class.is-highlighted]="highlightedId() === classify.id"
+      >
+        <div class="card-head flex items-center justify-between gap-8">
+          <h2 class="collection-price price">${{ classify.price | number }}</h2>
+          <span class="copy-control">
+            <button
+              type="button"
+              class="copy-button"
+              [attr.aria-label]="'複製 ' + classify.price + ' 元合菜菜單'"
+              [attr.data-copied]="feedback?.state === 'copied' ? '' : null"
+              [attr.data-failed]="feedback?.state === 'failed' ? '' : null"
+              (click)="copySet(classify)"
+            >
+              <app-icon
+                [svgIcon]="
+                  feedback?.state === 'copied' ? 'check' : 'content-copy'
+                "
+              ></app-icon>
+              複製
+            </button>
+          </span>
+        </div>
+        <div class="flex items-center justify-between gap-8">
+          <p class="muted">{{ classify.items.length }} 道菜</p>
+          <span
+            class="copy-status"
+            role="status"
+            [class.is-visible]="!!feedback"
+          >
+            {{ feedback?.message ?? "" }}
+          </span>
+        </div>
+        @if (classify.previousPrice) {
+          <p class="diff">
+            相較 ${{ classify.previousPrice | number }} 新增
+            {{ classify.newCount }} 道
+          </p>
+        }
         <ol class="collection-items">
           @for (item of classify.items; track $index) {
-            <li>{{ item }}</li>
+            <li>
+              {{ item.label }}
+              @if (item.isNew) {
+                <span class="badge">新增</span>
+              }
+            </li>
           }
         </ol>
       </li>
     }
   </ul>
 
-  <aside class="reserve">
-    <p>合菜內容與價格可能依季節調整，請以店家說明為準。</p>
+  <div class="reserve">
     <a class="cta cta-primary" [href]="store.phoneHref">
       <app-icon svgIcon="phone"></app-icon>電話預訂 {{ store.phone }}
     </a>
-  </aside>
+  </div>
 </div>

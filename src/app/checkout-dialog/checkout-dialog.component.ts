@@ -1,84 +1,119 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   afterNextRender,
   computed,
   inject,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { DecimalPipe } from '@angular/common';
 
-import { OverlayService } from '../service/overlay.service';
-import { ShoppingCartService } from '../service/shopping-cart.service';
+import {
+  CartSnapshot,
+  ShoppingCartService,
+} from '../service/shopping-cart.service';
 import { IconComponent } from '../component/icon/icon.component';
+import { copyToClipboard, uniqueAnnouncement } from '../util/clipboard';
 
-type SortType = 'choice' | 'name' | 'price';
-
-type Sort = 'asc' | 'desc';
-
-const collator = new Intl.Collator('zh-Hant');
+type CopyState = 'idle' | 'copied' | 'failed';
 
 @Component({
   selector: 'app-checkout-dialog',
   templateUrl: './checkout-dialog.component.html',
   styleUrls: ['./checkout-dialog.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, RouterLink],
+  imports: [DecimalPipe, IconComponent],
 })
 export class CheckoutDialogComponent {
-  overlayService = inject(OverlayService);
-
   cart = inject(ShoppingCartService);
+  private readonly destroyRef = inject(DestroyRef);
 
   dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
-  sortOptions: { type: SortType; label: string }[] = [
-    { type: 'choice', label: '加入順序' },
-    { type: 'name', label: '品名' },
-    { type: 'price', label: '價格' },
-  ];
+  closed = output<void>();
 
-  sortType = signal<SortType>('choice');
+  /** 依加入順序列出 */
+  items = computed(() =>
+    [...this.cart.items().entries()].map(([key, item]) => ({ key, ...item }))
+  );
 
-  sort = signal<Sort>('asc');
+  /** 放大字級、隱藏編輯操作，方便直接拿給店員看 */
+  presenting = signal(false);
 
-  items = computed(() => {
-    const result = [...this.cart.items().entries()].map(([key, item]) => ({
-      key,
-      ...item,
-    }));
-    if (this.sortType() === 'name') {
-      result.sort((a, b) => collator.compare(a.label, b.label));
-    }
-    if (this.sortType() === 'price') {
-      result.sort((a, b) => Number(a.value) - Number(b.value));
-    }
-    return this.sort() === 'desc' ? result.reverse() : result;
-  });
+  /** 清空前的內容，供復原 */
+  cleared = signal<CartSnapshot | null>(null);
+
+  copyState = signal<CopyState>('idle');
+  copyMessage = signal('');
+
+  private copyTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
-    afterNextRender(() => this.dialog().nativeElement.showModal());
+    this.destroyRef.onDestroy(() => clearTimeout(this.copyTimer));
+
+    afterNextRender(() => {
+      const dialog = this.dialog().nativeElement;
+      dialog.showModal();
+
+      // 不支援原生 closedby="any" 的瀏覽器（如 Safari）退回以指標座標判斷點擊背景關閉
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const isOutside = (event: PointerEvent) => {
+          const rect = dialog.getBoundingClientRect();
+          return (
+            event.clientX < rect.left ||
+            event.clientX > rect.right ||
+            event.clientY < rect.top ||
+            event.clientY > rect.bottom
+          );
+        };
+        let pressedOutside = false;
+        const onPointerDown = (event: PointerEvent) => {
+          pressedOutside = isOutside(event);
+        };
+        const onPointerUp = (event: PointerEvent) => {
+          if (pressedOutside && isOutside(event)) {
+            dialog.close();
+          }
+          pressedOutside = false;
+        };
+        dialog.addEventListener('pointerdown', onPointerDown);
+        dialog.addEventListener('pointerup', onPointerUp);
+        this.destroyRef.onDestroy(() => {
+          dialog.removeEventListener('pointerdown', onPointerDown);
+          dialog.removeEventListener('pointerup', onPointerUp);
+        });
+      }
+    });
   }
 
-  changeSort(type: SortType) {
-    if (type === this.sortType()) {
-      this.sort.update((sort) => (sort === 'asc' ? 'desc' : 'asc'));
-    } else {
-      this.sortType.set(type);
-      this.sort.set('asc');
-    }
+  async copyList() {
+    clearTimeout(this.copyTimer);
+    const ok = await copyToClipboard(this.cart.formatText());
+    this.copyState.set(ok ? 'copied' : 'failed');
+    this.copyMessage.set(uniqueAnnouncement(ok ? '已複製清單' : '複製失敗'));
+    this.copyTimer = setTimeout(() => {
+      this.copyState.set('idle');
+      this.copyMessage.set('');
+    }, 2000);
   }
 
-  /** 點擊 dialog 本身（即 ::backdrop 區域）時關閉 */
-  closeOnBackdrop(event: MouseEvent) {
-    if (event.target === this.dialog().nativeElement) {
-      this.dialog().nativeElement.close();
-    }
+  clear() {
+    this.cleared.set(this.cart.clear());
+    this.presenting.set(false);
+    this.copyState.set('idle');
+    this.copyMessage.set('');
+  }
+
+  undoClear(snapshot: CartSnapshot) {
+    this.cart.restore(snapshot);
+    this.cleared.set(null);
   }
 
   onClose() {
-    this.overlayService.close();
+    this.closed.emit();
   }
 }
