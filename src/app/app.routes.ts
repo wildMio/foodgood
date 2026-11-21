@@ -41,15 +41,6 @@ export const routes: Routes = [
     }),
   },
   {
-    path: 'menu-create',
-    loadComponent: () =>
-      import('./menu-create/menu-create.component').then(
-        (c) => c.MenuCreateComponent
-      ),
-    title: '菜單編輯',
-    data: seo({ noindex: true }),
-  },
-  {
     path: '**',
     loadComponent: () =>
       import('./not-found/not-found.component').then(

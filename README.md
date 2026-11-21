@@ -28,5 +28,5 @@
 - 各頁標題、描述、canonical、Open Graph 由 `src/app/seo/seo.service.ts` 依路由 `data.seo` 產生；標題格式為「頁面關鍵字｜鵝香鵝肉餐廳」
 - 結構化資料（`src/app/seo/structured-data.ts`）：首頁輸出 WebSite + Restaurant，菜單與合菜頁輸出 Menu
 - `npm run build` 會在建置後（`scripts/postbuild.mjs`）依各頁 canonical 產生 `sitemap.xml`、`robots.txt`，並產生 `404.html`；請勿直接使用 `ng build` 部署
-- 不需索引的頁面（`/menu-create`、404）以 noindex meta 與 `X-Robots-Tag` 標頭處理，不在 robots.txt 封鎖
+- 不需索引的頁面（404）以 noindex meta 與 `X-Robots-Tag` 標頭處理，不在 robots.txt 封鎖
 - 正式網址只定義在 `src/assets/data/store.ts` 的 `siteUrl`，更換網域只需修改此處

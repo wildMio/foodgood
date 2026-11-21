@@ -6,12 +6,6 @@
       "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
       "cleanUrls": true,
       "trailingSlash": false,
-      "rewrites": [
-        {
-          "source": "/menu-create",
-          "destination": "/index.csr.html"
-        }
-      ],
       "headers": [
         {
           "regex": "^/([^.]*|.*\\.html)$",
@@ -41,7 +35,7 @@
           ]
         },
         {
-          "regex": "^/(menu-create|404|index\\.csr)(\\.html)?$",
+          "regex": "^/(404|index\\.csr)(\\.html)?$",
           "headers": [
             {
               "key": "X-Robots-Tag",
