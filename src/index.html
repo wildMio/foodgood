@@ -45,8 +45,6 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap"
     />
-  </head>
-  <body>
     <script>
       // 在畫面繪製前套用主題與字級，避免預先渲染的頁面閃爍
       (function () {
@@ -62,7 +60,7 @@
             (theme === "system" &&
               matchMedia("(prefers-color-scheme: light)").matches)
           ) {
-            document.body.classList.add("light-mode");
+            document.documentElement.classList.add("light-mode");
             var meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.setAttribute("content", "#faf8f5");
           }
@@ -77,6 +75,8 @@
         } catch (e) {}
       })();
     </script>
+  </head>
+  <body>
     <app-root>
       <div class="loading-container w-full h-full grid place-items-center">
         <div class="loading overflow-hidden grid gap-8">

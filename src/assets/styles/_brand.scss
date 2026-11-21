@@ -141,8 +141,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--size-100);
-  min-inline-size: 2.25rem;
-  min-block-size: 2.25rem;
+  min-inline-size: 2.5rem;
+  min-block-size: 2.5rem;
   padding: 0 var(--size-300);
   border: 1px solid var(--bg-primary-6);
   border-radius: 9999px;
@@ -246,7 +246,7 @@
 
 .chip {
   flex-shrink: 0;
-  min-height: 2.25rem;
+  min-height: 2.5rem;
   padding: 0 var(--size-400);
   border: 1px solid var(--bg-primary-6);
   border-radius: 9999px;
@@ -273,7 +273,7 @@
 
   button {
     flex: 1;
-    min-height: 2.25rem;
+    min-height: 2.5rem;
     padding-inline: var(--size-300);
     border: 0;
     border-radius: 6px;

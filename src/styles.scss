@@ -15,21 +15,21 @@ body {
 
 html {
   color-scheme: dark;
-  /* 錨點捲動時避開 sticky 頂部列 */
-  scroll-padding-top: var(--header-height);
+  /* 錨點捲動時避開 sticky 頂部列並保留些微間距（與 ViewportScroller 偏移一致） */
+  scroll-padding-top: calc(var(--header-height) + var(--size-400));
+  scrollbar-gutter: stable;
 }
 
-/* 對話框開啟時以 overscroll-behavior 阻止捲動穿透到背景，避免鎖定根元素 overflow 造成版面位移 */
+/* 對話框開啟時鎖定背景捲動並搭配 scrollbar-gutter: stable 避免版面水平位移 */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
 dialog:modal {
   overscroll-behavior: contain;
 }
 
-dialog::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
-html:has(body.light-mode) {
+html.light-mode {
   color-scheme: light;
 }
 

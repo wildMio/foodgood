@@ -3,7 +3,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  OnInit,
   PLATFORM_ID,
   effect,
   inject,
@@ -24,6 +23,11 @@ import {
 } from '@angular/router';
 import { IconComponent } from './component/icon/icon.component';
 import { ShoppingCartService } from './service/shopping-cart.service';
+import {
+  getStorageItem,
+  removeStorageItem,
+  setStorageItem,
+} from './util/storage';
 import { store } from '../assets/data/store';
 
 type Theme = 'system' | 'light' | 'dark';
@@ -43,38 +47,29 @@ const fontScales = [
 ];
 
 function readFontScale(): number {
-  try {
-    const scale = Number(localStorage.getItem('fontScale'));
-    if (fontScales.some(({ value }) => value === scale)) {
-      return scale;
-    }
-    // 舊版以 px 儲存（16／20／24），換算為百分比
-    const legacy = Number(localStorage.getItem('fontSize'));
-    return (
-      fontScales.find(({ value }) => value === (legacy / 16) * 100)?.value ??
-      100
-    );
-  } catch {
-    return 100;
+  const scale = Number(getStorageItem('fontScale'));
+  if (fontScales.some(({ value }) => value === scale)) {
+    return scale;
   }
+  // 舊版以 px 儲存（16／20／24），換算為百分比
+  const legacy = Number(getStorageItem('fontSize'));
+  return (
+    fontScales.find(({ value }) => value === (legacy / 16) * 100)?.value ?? 100
+  );
 }
 
 function readTheme(): Theme {
-  try {
-    const theme = localStorage.getItem('theme');
-    if (theme === 'light' || theme === 'dark' || theme === 'system') {
-      return theme;
-    }
-    // 舊版設定相容
-    const lightMode = localStorage.getItem('lightMode');
-    return lightMode === null
-      ? 'system'
-      : lightMode === 'true'
-        ? 'light'
-        : 'dark';
-  } catch {
-    return 'system';
+  const theme = getStorageItem('theme');
+  if (theme === 'light' || theme === 'dark' || theme === 'system') {
+    return theme;
   }
+  // 舊版設定相容
+  const lightMode = getStorageItem('lightMode');
+  return lightMode === null
+    ? 'system'
+    : lightMode === 'true'
+      ? 'light'
+      : 'dark';
 }
 
 @Component({
@@ -90,7 +85,7 @@ function readTheme(): Theme {
     IconComponent,
   ],
 })
-export class AppComponent implements OnInit {
+export class AppComponent {
   router = inject(Router);
   cart = inject(ShoppingCartService);
   destroyRef = inject(DestroyRef);
@@ -159,16 +154,24 @@ export class AppComponent implements OnInit {
       this.header().nativeElement.offsetHeight + 16,
     ]);
 
+    const media = matchMedia('(prefers-color-scheme: light)');
+    const onChange = (event: MediaQueryListEvent) =>
+      this.prefersLight.set(event.matches);
+    media.addEventListener('change', onChange);
+    this.destroyRef.onDestroy(() =>
+      media.removeEventListener('change', onChange)
+    );
+
     effect(() => {
       const theme = this.theme();
       const light =
         theme === 'light' || (theme === 'system' && this.prefersLight());
-      document.body.classList.toggle('light-mode', light);
+      document.documentElement.classList.toggle('light-mode', light);
       document
         .querySelector('meta[name="theme-color"]')
         ?.setAttribute('content', light ? '#faf8f5' : '#110f0d');
-      localStorage.setItem('theme', theme);
-      localStorage.removeItem('lightMode');
+      setStorageItem('theme', theme);
+      removeStorageItem('lightMode');
     });
 
     effect(() => {
@@ -179,8 +182,8 @@ export class AppComponent implements OnInit {
       } else {
         root.fontSize = `${scale}%`;
       }
-      localStorage.setItem('fontScale', String(scale));
-      localStorage.removeItem('fontSize');
+      setStorageItem('fontScale', String(scale));
+      removeStorageItem('fontSize');
     });
   }
 
@@ -197,19 +200,5 @@ export class AppComponent implements OnInit {
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }
-
-  ngOnInit(): void {
-    if (!this.isBrowser) {
-      return;
-    }
-
-    const media = matchMedia('(prefers-color-scheme: light)');
-    const onChange = (event: MediaQueryListEvent) =>
-      this.prefersLight.set(event.matches);
-    media.addEventListener('change', onChange);
-    this.destroyRef.onDestroy(() =>
-      media.removeEventListener('change', onChange)
-    );
   }
 }
