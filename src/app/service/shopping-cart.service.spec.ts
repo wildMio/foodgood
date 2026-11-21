@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 
 import { CART_TTL, ShoppingCartService } from './shopping-cart.service';
 
@@ -115,5 +116,48 @@ describe('ShoppingCartService', () => {
         '合計：$220＋時價',
       ].join('\n')
     );
+  });
+
+  it('should ignore malformed mainProduct and invalid items when restoring', () => {
+    localStorage.setItem('selectedItems', JSON.stringify([['bad', null]]));
+    localStorage.setItem('mainProduct', JSON.stringify({ wrong: 123 }));
+    localStorage.setItem('cartUpdatedAt', String(Date.now()));
+    TestBed.tick();
+
+    expect(service.count()).toBe(0);
+    expect(service.mainProduct()).toBeNull();
+  });
+
+  it('should clear cartUpdatedAt when emptied and ignore no-op mutations', () => {
+    TestBed.tick();
+    service.increment('missing-key');
+    service.decrement('missing-key');
+    service.remove('missing-key');
+    TestBed.tick();
+    expect(localStorage.getItem('cartUpdatedAt')).toBeNull();
+
+    service.toggle(item);
+    TestBed.tick();
+    expect(Number(localStorage.getItem('cartUpdatedAt'))).toBeGreaterThan(0);
+
+    service.clear();
+    TestBed.tick();
+    expect(localStorage.getItem('cartUpdatedAt')).toBeNull();
+  });
+
+  it('should not throw when localStorage writes fail', () => {
+    TestBed.tick();
+    const setItemSpy = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+
+    expect(() => {
+      service.toggle(item);
+      TestBed.tick();
+    }).not.toThrow();
+
+    setItemSpy.mockRestore();
   });
 });

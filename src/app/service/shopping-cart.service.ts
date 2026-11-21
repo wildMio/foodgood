@@ -9,6 +9,11 @@ import {
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { store } from '../../assets/data/store';
+import {
+  getStorageItem,
+  removeStorageItem,
+  setStorageItem,
+} from '../util/storage';
 
 export interface CartItem {
   label: string;
@@ -32,11 +37,28 @@ export interface CartSnapshot {
 export const CART_TTL = 12 * 60 * 60 * 1000;
 
 function read<T>(key: string, fallback: T): T {
+  const raw = getStorageItem(key);
+  if (raw === null) {
+    return fallback;
+  }
   try {
-    return JSON.parse(localStorage.getItem(key) ?? '') ?? fallback;
+    return (JSON.parse(raw) as T | null) ?? fallback;
   } catch {
     return fallback;
   }
+}
+
+function normalizeMainProduct(raw: unknown): MainProduct | null {
+  if (
+    raw &&
+    typeof raw === 'object' &&
+    'label' in raw &&
+    typeof raw.label === 'string' &&
+    raw.label.length > 0
+  ) {
+    return { label: raw.label };
+  }
+  return null;
 }
 
 /** 相容舊版（value 為字串、無 quantity）並過濾異常資料 */
@@ -107,11 +129,12 @@ export class ShoppingCartService {
     // 與還原前已發生的操作合併（例如 hydration 期間重播的點擊），不覆蓋
     afterNextRender(() => {
       const updatedAt = read<number>('cartUpdatedAt', 0);
-      if (Date.now() - updatedAt < CART_TTL) {
+      if (Number.isFinite(updatedAt) && Date.now() - updatedAt < CART_TTL) {
         const stored = normalizeStoredItems(read('selectedItems', []));
         this.items.update((current) => new Map([...stored, ...current]));
         this.mainProduct.update(
-          (current) => current ?? read<MainProduct | null>('mainProduct', null)
+          (current) =>
+            current ?? normalizeMainProduct(read<unknown>('mainProduct', null))
         );
         this.updatedAt.update((current) => current || updatedAt);
       }
@@ -125,25 +148,27 @@ export class ShoppingCartService {
       }
       const product = this.mainProduct();
       const updatedAt = this.updatedAt();
-      localStorage.setItem(
+      setStorageItem(
         'selectedItems',
         JSON.stringify([...this.items().entries()])
       );
       if (product) {
-        localStorage.setItem('mainProduct', JSON.stringify(product));
+        setStorageItem('mainProduct', JSON.stringify(product));
       } else {
-        localStorage.removeItem('mainProduct');
+        removeStorageItem('mainProduct');
       }
       if (updatedAt) {
-        localStorage.setItem('cartUpdatedAt', String(updatedAt));
+        setStorageItem('cartUpdatedAt', String(updatedAt));
       } else {
-        localStorage.removeItem('cartUpdatedAt');
+        removeStorageItem('cartUpdatedAt');
       }
     });
   }
 
-  private touch() {
-    this.updatedAt.set(Date.now());
+  private syncTimestamp() {
+    this.updatedAt.set(
+      this.items().size > 0 || this.mainProduct() ? Date.now() : 0
+    );
   }
 
   static key(label: string, value: number | string) {
@@ -167,28 +192,34 @@ export class ShoppingCartService {
       }
       return next;
     });
-    this.touch();
+    this.syncTimestamp();
   }
 
   increment(key: string) {
+    let changed = false;
     this.items.update((items) => {
       const item = items.get(key);
       if (!item) {
         return items;
       }
+      changed = true;
       const next = new Map(items);
       next.set(key, { ...item, quantity: item.quantity + 1 });
       return next;
     });
-    this.touch();
+    if (changed) {
+      this.syncTimestamp();
+    }
   }
 
   decrement(key: string) {
+    let changed = false;
     this.items.update((items) => {
       const item = items.get(key);
       if (!item) {
         return items;
       }
+      changed = true;
       const next = new Map(items);
       if (item.quantity <= 1) {
         next.delete(key);
@@ -197,26 +228,38 @@ export class ShoppingCartService {
       }
       return next;
     });
-    this.touch();
+    if (changed) {
+      this.syncTimestamp();
+    }
   }
 
   remove(key: string) {
+    let changed = false;
     this.items.update((items) => {
+      if (!items.has(key)) {
+        return items;
+      }
+      changed = true;
       const next = new Map(items);
       next.delete(key);
       return next;
     });
-    this.touch();
+    if (changed) {
+      this.syncTimestamp();
+    }
   }
 
   toggleMainProduct(product: MainProduct) {
     this.mainProduct.update((current) => (current ? null : product));
-    this.touch();
+    this.syncTimestamp();
   }
 
   removeMainProduct() {
+    if (!this.mainProduct()) {
+      return;
+    }
     this.mainProduct.set(null);
-    this.touch();
+    this.syncTimestamp();
   }
 
   /** 清空清單，回傳清空前的內容供復原 */
@@ -227,14 +270,14 @@ export class ShoppingCartService {
     };
     this.items.set(new Map());
     this.mainProduct.set(null);
-    this.touch();
+    this.syncTimestamp();
     return snapshot;
   }
 
   restore(snapshot: CartSnapshot) {
     this.items.set(new Map(snapshot.items));
     this.mainProduct.set(snapshot.mainProduct);
-    this.touch();
+    this.syncTimestamp();
   }
 
   /** 產出適合貼到 LINE 群組討論的純文字點餐清單 */
