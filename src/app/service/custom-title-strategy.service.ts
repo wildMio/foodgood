@@ -5,8 +5,8 @@ import {
   RouterStateSnapshot,
   TitleStrategy,
 } from '@angular/router';
-import { store } from '../../assets/data/store';
-import { SeoData, SeoService } from '../seo/seo.service';
+import { store } from '../data/store';
+import { SeoService } from '../seo/seo.service';
 
 /** 換頁時更新標題與 SEO 中繼資料（預先渲染時也會執行並寫入 HTML） */
 @Injectable({

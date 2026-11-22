@@ -1,7 +1,7 @@
 import { DOCUMENT, Injectable, PendingTasks, inject } from '@angular/core';
-import { Meta } from '@angular/platform-browser';
+import { Meta, MetaDefinition } from '@angular/platform-browser';
 
-import { store } from '../../assets/data/store';
+import { store } from '../data/store';
 import type { JsonLdPage } from './structured-data';
 
 export interface SeoData {
@@ -22,20 +22,25 @@ export class SeoService {
     const url = `${store.siteUrl}${path}`;
     const description = data.description ?? store.intro[0];
 
-    this.meta.updateTag({ name: 'description', content: description });
-    this.meta.updateTag({ property: 'og:title', content: title });
-    this.meta.updateTag({ property: 'og:description', content: description });
-    this.meta.updateTag({ property: 'og:url', content: url });
-    this.meta.updateTag({
-      property: 'og:image',
-      content: `${store.siteUrl}${store.ogImage}`,
-    });
-    this.meta.updateTag({
-      name: 'twitter:image',
-      content: `${store.siteUrl}${store.ogImage}`,
-    });
-    this.meta.updateTag({ name: 'twitter:title', content: title });
-    this.meta.updateTag({ name: 'twitter:description', content: description });
+    const image = `${store.siteUrl}${store.ogImage.path}`;
+    const tags: MetaDefinition[] = [
+      { name: 'description', content: description },
+      { property: 'og:site_name', content: store.name },
+      { property: 'og:title', content: title },
+      { property: 'og:description', content: description },
+      { property: 'og:url', content: url },
+      { property: 'og:image', content: image },
+      { property: 'og:image:type', content: store.ogImage.type },
+      { property: 'og:image:width', content: String(store.ogImage.width) },
+      { property: 'og:image:height', content: String(store.ogImage.height) },
+      { property: 'og:image:alt', content: store.ogImage.alt },
+      { name: 'twitter:title', content: title },
+      { name: 'twitter:description', content: description },
+      { name: 'twitter:image', content: image },
+    ];
+    for (const tag of tags) {
+      this.meta.updateTag(tag);
+    }
 
     if (data.noindex) {
       this.meta.updateTag({ name: 'robots', content: 'noindex' });

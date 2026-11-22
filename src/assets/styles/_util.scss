@@ -47,16 +47,26 @@
   align-items: center;
 }
 
+/* 間距使用 rem token，隨使用者選擇的字級等比例放大 */
+.gap-1 {
+  gap: var(--size-100);
+}
+
+.gap-2 {
+  gap: var(--size-200);
+}
+
 .gap-4 {
-  gap: 4px;
+  gap: var(--size-400);
 }
 
-.gap-8 {
-  gap: 8px;
-}
-
-.gap-16 {
-  gap: 16px;
+/*
+ * 標題字型（Noto Serif TC）只能透過此 class 套用：
+ * postbuild 以 .font-display 的文字產生字型子集，E2E 測試會檢查涵蓋率
+ */
+.font-display {
+  font-family: var(--ff-display);
+  font-weight: 700;
 }
 
 .overflow-hidden {

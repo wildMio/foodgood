@@ -1,5 +1,6 @@
 dist
 .angular
 node_modules
-src/assets/font
 package-lock.json
+test-results
+playwright-report

@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { store } from '../../assets/data/store';
+import { store } from '../data/store';
 import {
   getStorageItem,
   removeStorageItem,
@@ -61,7 +61,10 @@ function normalizeMainProduct(raw: unknown): MainProduct | null {
   return null;
 }
 
-/** 相容舊版（value 為字串、無 quantity）並過濾異常資料 */
+/**
+ * 相容舊版（value 為字串、無 quantity、key 為「品名-價格」）並過濾異常資料；
+ * key 一律由品名與份量重新產生，不信任儲存的 key
+ */
 function normalizeStoredItems(entries: unknown): [string, CartItem][] {
   if (!Array.isArray(entries)) {
     return [];
@@ -71,8 +74,8 @@ function normalizeStoredItems(entries: unknown): [string, CartItem][] {
     if (!Array.isArray(entry) || entry.length < 2) {
       continue;
     }
-    const [key, raw] = entry as [unknown, Partial<CartItem> | null];
-    if (typeof key !== 'string' || !raw || typeof raw.label !== 'string') {
+    const raw = entry[1] as Partial<CartItem> | null;
+    if (!raw || typeof raw.label !== 'string') {
       continue;
     }
     const value = Number(raw.value);
@@ -80,14 +83,10 @@ function normalizeStoredItems(entries: unknown): [string, CartItem][] {
     if (!Number.isFinite(value) || !Number.isFinite(quantity)) {
       continue;
     }
+    const tag = typeof raw.tag === 'string' ? raw.tag : '';
     normalized.push([
-      key,
-      {
-        label: raw.label,
-        tag: typeof raw.tag === 'string' ? raw.tag : '',
-        value,
-        quantity,
-      },
+      ShoppingCartService.key(raw.label, tag),
+      { label: raw.label, tag, value, quantity },
     ]);
   }
   return normalized;
@@ -171,8 +170,9 @@ export class ShoppingCartService {
     );
   }
 
-  static key(label: string, value: number | string) {
-    return `${label}-${value}`;
+  /** 品項識別：品名＋份量（同品項大小份即使同價也不會互相覆蓋；價格調整也不影響已選項目） */
+  static key(label: string, size: string) {
+    return `${label}|${size}`;
   }
 
   has(key: string) {
@@ -184,7 +184,7 @@ export class ShoppingCartService {
   }
 
   toggle(item: CartItemInput) {
-    const key = ShoppingCartService.key(item.label, item.value);
+    const key = ShoppingCartService.key(item.label, item.tag);
     this.items.update((items) => {
       const next = new Map(items);
       if (!next.delete(key)) {
@@ -250,7 +250,9 @@ export class ShoppingCartService {
   }
 
   toggleMainProduct(product: MainProduct) {
-    this.mainProduct.update((current) => (current ? null : product));
+    this.mainProduct.update((current) =>
+      current ? null : { label: product.label }
+    );
     this.syncTimestamp();
   }
 

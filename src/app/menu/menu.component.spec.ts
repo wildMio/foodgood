@@ -24,7 +24,7 @@ describe('MenuComponent', () => {
       '薑絲大腸'
     );
     expect(element.querySelectorAll('.chip').length).toBe(
-      fixture.componentInstance.classifies.length
+      fixture.componentInstance.categories.length
     );
   });
 
@@ -43,7 +43,7 @@ describe('MenuComponent', () => {
   });
 
   it('should display quantity badge when an item has multiple servings and open dialog declaratively', async () => {
-    const key = ShoppingCartService.key('薑絲大腸', 200);
+    const key = ShoppingCartService.key('薑絲大腸', '小');
     cart.toggle({ label: '薑絲大腸', tag: '小', value: 200 });
     cart.increment(key);
     await fixture.whenStable();
@@ -62,7 +62,7 @@ describe('MenuComponent', () => {
   });
 
   it('should open dialog instead of removing when clicking an item with multiple servings', async () => {
-    const key = ShoppingCartService.key('薑絲大腸', 200);
+    const key = ShoppingCartService.key('薑絲大腸', '小');
     cart.toggle({ label: '薑絲大腸', tag: '小', value: 200 });
     cart.increment(key);
     await fixture.whenStable();

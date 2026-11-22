@@ -30,7 +30,7 @@ describe('MenuCollectionComponent', () => {
   });
 
   it('should mark only dishes not in the previous tier as new', () => {
-    const [base, second] = component.classifies;
+    const [base, second] = component.tiers;
     expect(base.newCount).toBe(0);
     expect(
       second.items.filter((item) => item.isNew).map((item) => item.label)

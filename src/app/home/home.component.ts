@@ -2,18 +2,21 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
   afterNextRender,
   inject,
   signal,
 } from '@angular/core';
-
 import { RouterLink } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
-import { goose, gooseCollection } from '../../assets/data/goose';
-import { collectionId } from '../util/collection-id';
-import { BusinessPeriod, store } from '../../assets/data/store';
+
+import { banquetSets } from '../data/banquet-sets';
+import { menuCategories, signatureDish } from '../data/menu';
+import { BusinessPeriod, store } from '../data/store';
 import { IconComponent } from '../component/icon/icon.component';
+import { collectionId } from '../util/collection-id';
+
+/** 營業狀態重新計算的間隔（頁面長時間開著時，跨過營業時段也能更新） */
+const STATUS_REFRESH_MS = 60_000;
 
 const toMinutes = (time: string) => {
   const [hour, minute] = time.split(':').map(Number);
@@ -21,7 +24,10 @@ const toMinutes = (time: string) => {
 };
 
 /** 依台灣時間判斷目前是否營業，並回傳下一個時間點的提示 */
-export function getOpenStatus(hours: BusinessPeriod[], now = new Date()) {
+export function getOpenStatus(
+  hours: readonly BusinessPeriod[],
+  now = new Date()
+) {
   const [hour, minute] = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Taipei',
     hour: '2-digit',
@@ -51,41 +57,36 @@ export function getOpenStatus(hours: BusinessPeriod[], now = new Date()) {
 @Component({
   selector: 'app-home',
   templateUrl: './home.component.html',
-  styleUrls: ['./home.component.scss'],
+  styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, IconComponent],
 })
 export class HomeComponent {
-  elementRef: ElementRef<HTMLElement> = inject(ElementRef);
-  destroyRef = inject(DestroyRef);
+  protected readonly store = store;
+  protected readonly signatureDish = signatureDish;
 
-  store = store;
-
-  year = new Date().getFullYear();
+  protected readonly year = new Date().getFullYear();
 
   // 網址為固定常數，可安全略過 resource URL 檢查
-  mapEmbedUrl = inject(DomSanitizer).bypassSecurityTrustResourceUrl(
-    store.mapEmbedUrl
-  );
+  protected readonly mapEmbedUrl = inject(
+    DomSanitizer
+  ).bypassSecurityTrustResourceUrl(store.mapEmbedUrl);
 
   // 營業狀態取決於當下時間，只在瀏覽器計算（預先渲染時不輸出）
-  status = signal<ReturnType<typeof getOpenStatus> | null>(null);
+  readonly status = signal<ReturnType<typeof getOpenStatus> | null>(null);
 
-  // Google 地圖約 450 KB，接近店家資訊區塊時才載入
-  showMap = signal(false);
-
-  hoursText = store.hours
+  protected readonly hoursText = store.hours
     .map(({ open, close }) => `${open}–${close}`)
     .join('、');
 
-  signatures = store.signatures.flatMap(({ label, text }) => {
-    for (const classify of goose.classifies) {
-      const item = classify.items.find((item) => item.label === label);
+  readonly signatures = store.signatures.flatMap(({ label, text }) => {
+    for (const category of menuCategories) {
+      const item = category.items.find((item) => item.label === label);
       if (item) {
-        const prices = item.prices.flatMap((value, index) =>
-          value === null ? [] : [{ size: classify.sizes[index] ?? '', value }]
-        );
-        const priceText = prices
+        const priceText = item.prices
+          .flatMap((value, index) =>
+            value === null ? [] : [{ size: category.sizes[index] ?? '', value }]
+          )
           .map(({ size, value }) => `${size ? `${size} ` : ''}$${value}`)
           .join('／');
         return [{ label, text, priceText }];
@@ -94,31 +95,20 @@ export class HomeComponent {
     return [];
   });
 
-  collections = gooseCollection.map((collection) => ({
-    fragment: collectionId(collection.price),
-    price: collection.price.toLocaleString('zh-TW'),
-    count: collection.items.length,
+  protected readonly collections = banquetSets.map((set) => ({
+    fragment: collectionId(set.price),
+    price: set.price.toLocaleString('zh-TW'),
+    count: set.items.length,
   }));
 
   constructor() {
-    // 僅在瀏覽器執行：計算營業狀態、延後載入地圖（錨點捲動由路由處理）
+    const destroyRef = inject(DestroyRef);
+    // 僅在瀏覽器執行（錨點捲動由路由處理，地圖以原生 lazy loading 延後載入）
     afterNextRender(() => {
-      this.status.set(getOpenStatus(store.hours));
-
-      const info = this.elementRef.nativeElement.querySelector('#info');
-      if (info && typeof IntersectionObserver !== 'undefined') {
-        const observer = new IntersectionObserver(
-          ([entry]) => {
-            if (entry.isIntersecting) {
-              this.showMap.set(true);
-              observer.disconnect();
-            }
-          },
-          { rootMargin: '300px 0px' }
-        );
-        observer.observe(info);
-        this.destroyRef.onDestroy(() => observer.disconnect());
-      }
+      const update = () => this.status.set(getOpenStatus(store.hours));
+      update();
+      const timer = setInterval(update, STATUS_REFRESH_MS);
+      destroyRef.onDestroy(() => clearInterval(timer));
     });
   }
 }

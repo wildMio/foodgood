@@ -2,84 +2,102 @@
 <html lang="zh-Hant-TW">
   <head>
     <meta charset="utf-8" />
-    <title>鵝香鵝肉餐廳｜桃園新屋客家鵝肉・合菜</title>
+    <title>鵝香鵝肉餐廳</title>
     <base href="/" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <!-- 以下為預設值；網址、圖片與各頁內容由 SeoService 於預先渲染時產生 -->
-    <meta
-      name="description"
-      content="鵝香鵝肉餐廳位於桃園市新屋區中山路555號，招牌白斬鵝肉、客家菜、熱炒與 3,000–6,000 元合菜，份量實在、價格親民。線上查看菜單、營業時間與交通資訊。"
-    />
+    <!-- 標題、描述、canonical、Open Graph 等由 SeoService 依路由於預先渲染時產生（資料來源 src/app/data） -->
     <meta name="theme-color" content="#110f0d" />
-
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_TW" />
-    <meta property="og:site_name" content="鵝香鵝肉餐廳" />
-    <meta property="og:title" content="鵝香鵝肉餐廳｜桃園新屋客家鵝肉・合菜" />
-    <meta
-      property="og:description"
-      content="鵝香鵝肉餐廳位於桃園市新屋區中山路555號，招牌白斬鵝肉、客家菜、熱炒與 3,000–6,000 元合菜，份量實在、價格親民。"
-    />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="鵝香鵝肉餐廳｜新屋客家鵝肉與合菜" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="鵝香鵝肉餐廳｜桃園新屋客家鵝肉・合菜" />
-    <meta
-      name="twitter:description"
-      content="鵝香鵝肉餐廳位於桃園市新屋區中山路555號，招牌白斬鵝肉、客家菜、熱炒與 3,000–6,000 元合菜，份量實在、價格親民。"
-    />
 
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
 
+    <!--
+      標題字型（Noto Serif TC）只用於 .font-display 的固定文字：
+      postbuild 會依各頁實際標題文字加上 text= 參數子集化（數 KB），
+      並以 media="print" 非阻塞載入，載入完成後由下方腳本切換為 all。
+    -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      id="display-font"
       rel="stylesheet"
+      media="print"
       href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap"
+      />
+    </noscript>
     <script>
-      // 在畫面繪製前套用主題與字級，避免預先渲染的頁面閃爍
+      // 在畫面繪製前套用主題與字級，避免預先渲染的頁面閃爍。
+      // 舊版設定只在此移轉一次（lightMode → theme、fontSize px → fontScale %），App 端僅讀新格式。
       (function () {
+        var root = document.documentElement;
         try {
-          var theme = localStorage.getItem("theme");
-          var legacy = localStorage.getItem("lightMode");
-          if (!theme) {
-            theme =
-              legacy === null ? "system" : legacy === "true" ? "light" : "dark";
+          var legacyLight = localStorage.getItem("lightMode");
+          if (legacyLight !== null) {
+            if (!localStorage.getItem("theme")) {
+              localStorage.setItem(
+                "theme",
+                legacyLight === "true" ? "light" : "dark"
+              );
+            }
+            localStorage.removeItem("lightMode");
           }
+          var legacySize = localStorage.getItem("fontSize");
+          if (legacySize !== null) {
+            if (!localStorage.getItem("fontScale")) {
+              localStorage.setItem(
+                "fontScale",
+                String((Number(legacySize) / 16) * 100)
+              );
+            }
+            localStorage.removeItem("fontSize");
+          }
+
+          var theme = localStorage.getItem("theme");
           if (
             theme === "light" ||
-            (theme === "system" &&
+            (theme !== "dark" &&
               matchMedia("(prefers-color-scheme: light)").matches)
           ) {
-            document.documentElement.classList.add("light-mode");
+            root.classList.add("light-mode");
+            // 與 _var.scss 中 .light-mode 的 --main-bg 相同
             var meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.setAttribute("content", "#faf8f5");
           }
-          // 字級為百分比（舊版以 px 儲存，換算為百分比）
-          var scale = Number(localStorage.getItem("fontScale"));
-          if (!scale) {
-            scale = (Number(localStorage.getItem("fontSize")) / 16) * 100;
-          }
-          if (scale === 125 || scale === 150) {
-            document.documentElement.style.fontSize = scale + "%";
+
+          var scale = localStorage.getItem("fontScale");
+          if (scale === "125" || scale === "150") {
+            root.style.fontSize = scale + "%";
           }
         } catch (e) {}
+
+        var font = document.getElementById("display-font");
+        if (font) {
+          var enable = function () {
+            font.media = "all";
+          };
+          if (font.sheet) enable();
+          else font.addEventListener("load", enable);
+        }
       })();
     </script>
   </head>
   <body>
     <app-root>
       <div class="loading-container w-full h-full grid place-items-center">
-        <div class="loading overflow-hidden grid gap-8">
+        <div class="loading overflow-hidden grid gap-2">
           <div class="loading-bar"></div>
           <div class="loading-bar"></div>
           <div class="loading-bar"></div>

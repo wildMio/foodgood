@@ -23,7 +23,7 @@ import { createCopyFeedback } from '../util/clipboard';
 @Component({
   selector: 'app-checkout-dialog',
   templateUrl: './checkout-dialog.component.html',
-  styleUrls: ['./checkout-dialog.component.scss'],
+  styleUrl: './checkout-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DecimalPipe, IconComponent],
 })
@@ -33,24 +33,25 @@ export class CheckoutDialogComponent {
   private readonly injector = inject(Injector);
   private readonly copyHelper = createCopyFeedback();
 
-  dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  undoBtn = viewChild<ElementRef<HTMLButtonElement>>('undoBtn');
-  continueBtn = viewChild<ElementRef<HTMLButtonElement>>('continueBtn');
+  readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  readonly undoBtn = viewChild<ElementRef<HTMLButtonElement>>('undoBtn');
+  readonly continueBtn =
+    viewChild<ElementRef<HTMLButtonElement>>('continueBtn');
 
-  closed = output<void>();
+  readonly closed = output<void>();
 
   /** 依加入順序列出 */
-  items = computed(() =>
+  readonly items = computed(() =>
     [...this.cart.items().entries()].map(([key, item]) => ({ key, ...item }))
   );
 
   /** 放大字級、隱藏編輯操作，方便直接拿給店員看 */
-  presenting = signal(false);
+  readonly presenting = signal(false);
 
   /** 清空前的內容，供復原 */
-  cleared = signal<CartSnapshot | null>(null);
+  readonly cleared = signal<CartSnapshot | null>(null);
 
-  copyFeedback = this.copyHelper.feedback;
+  readonly copyFeedback = this.copyHelper.feedback;
 
   constructor() {
     afterNextRender(() => {

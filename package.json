@@ -12,8 +12,11 @@
     "postbuild": "node scripts/postbuild.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\"",
+    "e2e": "npm run build && playwright test",
+    "lint": "ng lint",
+    "format": "prettier --write \"src/**/*.{ts,html,scss}\" \"e2e/**/*.{ts,mjs}\" \"scripts/**/*.mjs\" \"*.{ts,js,json}\" \".github/**/*.yml\"",
+    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\" \"e2e/**/*.{ts,mjs}\" \"scripts/**/*.mjs\" \"*.{ts,js,json}\" \".github/**/*.yml\"",
+    "verify": "npm run format:check && npm run lint && npm test -- --watch=false && npm run e2e",
     "deploy": "npm run build && npx -y firebase-tools@15 deploy --only hosting"
   },
   "dependencies": {
@@ -31,9 +34,14 @@
     "@angular/build": "~22.2.2",
     "@angular/cli": "~22.2.2",
     "@angular/compiler-cli": "^22.2.2",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "angular-eslint": "^22.8.0",
+    "eslint": "^10.15.0",
     "jsdom": "^30.1.2",
     "prettier": "^3.9.9",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.73.0",
     "vitest": "^5.0.0"
   }
 }

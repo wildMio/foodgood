@@ -1,5 +1,6 @@
-import { goose, gooseCollection } from '../../assets/data/goose';
-import { store } from '../../assets/data/store';
+import { banquetSets } from '../data/banquet-sets';
+import { menuCategories, signatureDish } from '../data/menu';
+import { store } from '../data/store';
 
 const url = (path: string) => `${store.siteUrl}${path}`;
 
@@ -11,7 +12,7 @@ export function websiteJsonLd() {
     '@type': 'WebSite',
     '@id': url('/#website'),
     name: store.name,
-    alternateName: ['鵝香鵝肉', '鵝香鵝肉店'],
+    alternateName: store.alternateNames,
     url: url('/'),
     inLanguage: 'zh-Hant-TW',
   };
@@ -25,10 +26,10 @@ export function restaurantJsonLd() {
     name: store.name,
     description: store.intro[0],
     url: url('/'),
-    image: url(store.ogImage),
+    image: url(store.ogImage.path),
     logo: url('/icon-512.png'),
-    telephone: '+886-3-497-0458',
-    servesCuisine: ['客家菜', '台式熱炒', '鵝肉'],
+    telephone: store.telephone,
+    servesCuisine: store.servesCuisine,
     priceRange: '$$',
     acceptsReservations: true,
     hasMenu: url('/menu'),
@@ -37,10 +38,10 @@ export function restaurantJsonLd() {
     sameAs: [store.mapsPlaceUrl],
     address: {
       '@type': 'PostalAddress',
-      streetAddress: '中山路555號',
-      addressLocality: '新屋區',
-      addressRegion: '桃園市',
-      postalCode: store.postalCode,
+      streetAddress: store.addressParts.street,
+      addressLocality: store.addressParts.locality,
+      addressRegion: store.addressParts.region,
+      postalCode: store.addressParts.postalCode,
       addressCountry: 'TW',
     },
     geo: {
@@ -87,21 +88,21 @@ export function menuJsonLd() {
         hasMenuItem: [
           {
             '@type': 'MenuItem',
-            name: '招牌鵝肉',
-            description: '每日現切白斬鵝肉，時價',
+            name: signatureDish.label,
+            description: `${signatureDish.summary}，時價`,
           },
         ],
       },
-      ...goose.classifies.map((classify) => ({
+      ...menuCategories.map((category) => ({
         '@type': 'MenuSection',
-        name: classify.label,
-        hasMenuItem: classify.items.map((item) => ({
+        name: category.label,
+        hasMenuItem: category.items.map((item) => ({
           '@type': 'MenuItem',
           name: item.label,
           offers: item.prices.flatMap((price, index) =>
             price === null
               ? []
-              : [offer(price, classify.sizes[index] || undefined)]
+              : [offer(price, category.sizes[index] || undefined)]
           ),
         })),
       })),
@@ -120,11 +121,11 @@ export function collectionJsonLd() {
     hasMenuSection: {
       '@type': 'MenuSection',
       name: '合菜',
-      hasMenuItem: gooseCollection.map((collection) => ({
+      hasMenuItem: banquetSets.map((set) => ({
         '@type': 'MenuItem',
-        name: `${collection.price.toLocaleString('zh-TW')} 元合菜`,
-        description: collection.items.join('、'),
-        offers: offer(collection.price),
+        name: `${set.price.toLocaleString('zh-TW')} 元合菜`,
+        description: set.items.join('、'),
+        offers: offer(set.price),
       })),
     },
   };

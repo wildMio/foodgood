@@ -1,57 +1,57 @@
 <div class="page page-wide">
   <header class="page-header">
-    <h1 class="page-title">精選合菜</h1>
+    <h1 class="page-title font-display">精選合菜</h1>
     <p class="muted">
       適合家庭聚餐與宴客，建議提前來電預訂。內容與價格可能依季節調整，以店家說明為準。
     </p>
   </header>
 
   <div class="tier-picker segmented" role="group" aria-label="選擇合菜價位">
-    @for (classify of classifies; track classify.id) {
+    @for (tier of tiers; track tier.id) {
       <button
         type="button"
-        [class.is-active]="selectedId() === classify.id"
-        [attr.aria-pressed]="selectedId() === classify.id"
-        [attr.aria-controls]="classify.id"
-        (click)="selectTier(classify.id)"
+        [class.is-active]="selectedId() === tier.id"
+        [attr.aria-pressed]="selectedId() === tier.id"
+        [attr.aria-controls]="tier.id"
+        (click)="selectTier(tier.id)"
       >
-        ${{ classify.price | number }}
+        ${{ tier.price | number }}
       </button>
     }
   </div>
 
   <ul role="list" class="collections">
-    @for (classify of classifies; track classify.id) {
+    @for (tier of tiers; track tier.id) {
       @let feedback =
-        copyFeedback()?.target === classify.id ? copyFeedback() : null;
+        copyFeedback()?.target === tier.id ? copyFeedback() : null;
       <li
         class="card"
-        [id]="classify.id"
-        [class.is-selected]="selectedId() === classify.id"
-        [class.is-highlighted]="highlightedId() === classify.id"
+        [id]="tier.id"
+        [class.is-selected]="selectedId() === tier.id"
+        [class.is-highlighted]="highlightedId() === tier.id"
       >
-        <div class="card-head flex items-center justify-between gap-8">
-          <h2 class="collection-price price">${{ classify.price | number }}</h2>
+        <div class="card-head flex items-center justify-between gap-2">
+          <h2 class="collection-price price">${{ tier.price | number }}</h2>
           <span class="copy-control">
             <button
               type="button"
               class="copy-button"
-              [attr.aria-label]="'複製 ' + classify.price + ' 元合菜菜單'"
+              [attr.aria-label]="'複製 ' + tier.price + ' 元合菜菜單'"
               [attr.data-copied]="feedback?.state === 'copied' ? '' : null"
               [attr.data-failed]="feedback?.state === 'failed' ? '' : null"
-              (click)="copySet(classify)"
+              (click)="copySet(tier)"
             >
               <app-icon
                 [svgIcon]="
                   feedback?.state === 'copied' ? 'check' : 'content-copy'
                 "
-              ></app-icon>
+              />
               複製
             </button>
           </span>
         </div>
-        <div class="flex items-center justify-between gap-8">
-          <p class="muted">{{ classify.items.length }} 道菜</p>
+        <div class="flex items-center justify-between gap-2">
+          <p class="muted">{{ tier.items.length }} 道菜</p>
           <span
             class="copy-status"
             role="status"
@@ -60,14 +60,13 @@
             {{ feedback?.message ?? "" }}
           </span>
         </div>
-        @if (classify.previousPrice) {
+        @if (tier.previousPrice) {
           <p class="diff">
-            相較 ${{ classify.previousPrice | number }} 新增
-            {{ classify.newCount }} 道
+            相較 ${{ tier.previousPrice | number }} 新增 {{ tier.newCount }} 道
           </p>
         }
         <ol class="collection-items">
-          @for (item of classify.items; track $index) {
+          @for (item of tier.items; track $index) {
             <li>
               {{ item.label }}
               @if (item.isNew) {
@@ -82,7 +81,7 @@
 
   <div class="reserve">
     <a class="cta cta-primary" [href]="store.phoneHref">
-      <app-icon svgIcon="phone"></app-icon>電話預訂 {{ store.phone }}
+      <app-icon svgIcon="phone" />電話預訂 {{ store.phone }}
     </a>
   </div>
 </div>

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { HomeComponent, getOpenStatus } from './home.component';
-import { store } from '../../assets/data/store';
+import { store } from '../data/store';
 
 describe('HomeComponent', () => {
   let component: HomeComponent;

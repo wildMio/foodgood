@@ -16,6 +16,11 @@
   background-color: var(--main-bg);
 }
 
+/* 分類列高度設有上限（保留內容視窗），按鈕高度也需跟著設上限，特大字級時才不會被裁切 */
+.chip-bar .chip {
+  min-height: min(2.5rem, calc(var(--chip-bar-height) - var(--size-200)));
+}
+
 /* 左右邊緣淡出，提示分類可橫向滑動 */
 .chip-scroller {
   height: 100%;
@@ -68,7 +73,6 @@
   border-bottom: 2px solid var(--accent);
 
   h2 {
-    font-family: var(--ff-display);
     font-size: 1.125rem;
     font-weight: 700;
   }

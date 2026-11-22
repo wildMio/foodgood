@@ -8,11 +8,11 @@ import {
 @Component({
   selector: 'app-icon',
   templateUrl: './icon.component.html',
-  styleUrls: ['./icon.component.scss'],
+  styleUrl: './icon.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IconComponent {
-  svgIcon = input.required<string>();
+  readonly svgIcon = input.required<string>();
 
-  href = computed(() => `/assets/icon/sprite.svg#${this.svgIcon()}`);
+  readonly href = computed(() => `/assets/icon/sprite.svg#${this.svgIcon()}`);
 }
