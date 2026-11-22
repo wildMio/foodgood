@@ -41,7 +41,7 @@
       <dl class="hero-facts">
         <div>
           <dt>營業時段</dt>
-          <dd>每日 {{ hoursText }}</dd>
+          <dd>{{ scheduleText }}</dd>
         </div>
         <div>
           <dt>地址</dt>
@@ -62,7 +62,16 @@
           </dd>
         </div>
       </dl>
-      <a class="link" routerLink="/" fragment="info">交通與停車資訊 →</a>
+      <div class="grid gap-1">
+        <a class="link" routerLink="/" fragment="info">交通與停車資訊 →</a>
+        <a
+          class="link"
+          [href]="store.mapsPlaceUrl"
+          target="_blank"
+          rel="noopener"
+          >Google 評論與照片 ↗</a
+        >
+      </div>
     </aside>
   </div>
 </section>
@@ -90,16 +99,33 @@
   <ul role="list" class="dish-list">
     <li class="dish dish-feature">
       <div class="dish-head">
-        <h3>{{ signatureDish.label }} <span class="badge">招牌</span></h3>
+        <h3>
+          <a
+            class="dish-link"
+            routerLink="/menu"
+            [fragment]="dishId(signatureDish.label)"
+            >{{ signatureDish.label }}</a
+          >
+          <span class="badge">招牌</span>
+        </h3>
         <span class="price">時價</span>
+        <app-icon class="dish-chevron" svgIcon="chevron-right" />
       </div>
       <p class="muted">{{ signatureDish.description }}</p>
     </li>
     @for (item of signatures; track item.label) {
       <li class="dish">
         <div class="dish-head">
-          <h3>{{ item.label }}</h3>
+          <h3>
+            <a
+              class="dish-link"
+              routerLink="/menu"
+              [fragment]="dishId(item.label)"
+              >{{ item.label }}</a
+            >
+          </h3>
           <span class="price">{{ item.priceText }}</span>
+          <app-icon class="dish-chevron" svgIcon="chevron-right" />
         </div>
         <p class="muted">{{ item.text }}</p>
       </li>
@@ -172,7 +198,7 @@
                 {{ status.label }}・{{ status.hint }}
               </span>
             }
-            <span>每日 {{ hoursText }}</span>
+            <span>{{ scheduleText }}</span>
             <small class="muted">{{ store.hoursNote }}</small>
           </dd>
         </div>
@@ -182,6 +208,21 @@
             <span class="visually-hidden">停車</span>
           </dt>
           <dd>{{ store.parking }}</dd>
+        </div>
+        <div class="info-row">
+          <dt>
+            <app-icon svgIcon="star" />
+            <span class="visually-hidden">評論</span>
+          </dt>
+          <dd>
+            <a
+              class="link"
+              [href]="store.mapsPlaceUrl"
+              target="_blank"
+              rel="noopener"
+              >Google 評論與照片 ↗</a
+            >
+          </dd>
         </div>
       </dl>
       <div class="flex flex-wrap gap-2">

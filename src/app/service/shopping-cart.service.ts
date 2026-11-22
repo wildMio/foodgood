@@ -61,8 +61,14 @@ function normalizeMainProduct(raw: unknown): MainProduct | null {
   return null;
 }
 
+/** 舊版品名使用全形數字（例如「白飯１碗」），統一為半形以對應目前菜單 */
+const toHalfWidthDigits = (text: string) =>
+  text.replace(/[０-９]/g, (digit) =>
+    String.fromCharCode(digit.charCodeAt(0) - 0xfee0)
+  );
+
 /**
- * 相容舊版（value 為字串、無 quantity、key 為「品名-價格」）並過濾異常資料；
+ * 相容舊版（value 為字串、無 quantity、key 為「品名-價格」、全形數字品名）並過濾異常資料；
  * key 一律由品名與份量重新產生，不信任儲存的 key
  */
 function normalizeStoredItems(entries: unknown): [string, CartItem][] {
@@ -83,10 +89,11 @@ function normalizeStoredItems(entries: unknown): [string, CartItem][] {
     if (!Number.isFinite(value) || !Number.isFinite(quantity)) {
       continue;
     }
+    const label = toHalfWidthDigits(raw.label);
     const tag = typeof raw.tag === 'string' ? raw.tag : '';
     normalized.push([
-      ShoppingCartService.key(raw.label, tag),
-      { label: raw.label, tag, value, quantity },
+      ShoppingCartService.key(label, tag),
+      { label, tag, value, quantity },
     ]);
   }
   return normalized;

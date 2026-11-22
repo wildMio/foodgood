@@ -17,6 +17,21 @@ describe('menu data', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  it('should use unique dish names (used as anchors and in cart keys)', () => {
+    const labels = menuCategories.flatMap((category) =>
+      category.items.map(({ label }) => label)
+    );
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  it('should write dish names with half-width digits', () => {
+    for (const category of menuCategories) {
+      for (const item of category.items) {
+        expect(item.label, item.label).not.toMatch(/[０-９]/);
+      }
+    }
+  });
+
   it('should list one price per size column', () => {
     for (const category of menuCategories) {
       for (const item of category.items) {

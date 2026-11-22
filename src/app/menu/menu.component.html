@@ -1,4 +1,4 @@
-<div class="page">
+<div class="page menu-page">
   <header class="page-header">
     <h1 #pageTitle class="page-title font-display" tabindex="-1">菜單</h1>
     <p class="muted">點選價格加入清單，點餐時方便對照；清單內可調整份數。</p>
@@ -21,7 +21,12 @@
     </div>
   </nav>
 
-  <section class="feature" aria-label="招牌">
+  <section
+    class="feature"
+    aria-label="招牌"
+    [id]="signatureDish.id"
+    [class.is-highlighted]="highlightedId() === signatureDish.id"
+  >
     <div>
       <span class="badge">招牌</span>
       <h2 class="feature-title">{{ signatureDish.label }}</h2>
@@ -46,48 +51,52 @@
       [id]="category.id"
       [attr.aria-labelledby]="category.id + '-title'"
     >
-      <div class="category-header menu-grid">
-        <h2 class="font-display" [id]="category.id + '-title'">
-          {{ category.label }}
-        </h2>
-        @for (size of category.sizes; track $index) {
-          <span class="size">{{ size }}</span>
-        }
-      </div>
-      <ul role="list">
-        @for (item of category.items; track item.label) {
-          <li class="menu-row menu-grid">
-            <span class="menu-name">{{ item.label }}</span>
-            @for (price of item.prices; track $index) {
-              @if (price) {
-                @let qty = cart.quantityOf(price.key);
-                <button
-                  type="button"
-                  class="price-toggle"
-                  [class.is-selected]="qty > 0"
-                  [attr.aria-pressed]="qty > 0"
-                  [attr.aria-label]="
-                    item.label +
-                    (price.size ? ' ' + price.size : '') +
-                    ' ' +
-                    price.value +
-                    ' 元' +
-                    (qty > 1
-                      ? '，已選 ' + qty + ' 份，點此開啟清單調整數量'
-                      : '')
-                  "
-                  (click)="togglePrice(item.label, price)"
-                >
-                  <app-icon [svgIcon]="qty > 0 ? 'check' : 'add'" />
-                  {{ price.value }}
-                  @if (qty > 1) {
-                    <span class="qty-badge">×{{ qty }}</span>
-                  }
-                </button>
-              } @else {
-                <span></span>
+      <h2 class="category-header font-display" [id]="category.id + '-title'">
+        {{ category.label }}
+      </h2>
+      <ul role="list" [style.--rows]="category.rows">
+        @for (item of category.items; track item.id) {
+          <li
+            class="menu-row"
+            [id]="item.id"
+            [class.is-highlighted]="highlightedId() === item.id"
+          >
+            <div class="menu-grid">
+              <span class="menu-name">{{ item.label }}</span>
+              @for (price of item.prices; track $index) {
+                @if (price) {
+                  @let qty = cart.quantityOf(price.key);
+                  <button
+                    type="button"
+                    class="price-toggle"
+                    [class.is-selected]="qty > 0"
+                    [attr.aria-pressed]="qty > 0"
+                    [attr.aria-label]="
+                      item.label +
+                      (price.size ? ' ' + price.size : '') +
+                      ' ' +
+                      price.value +
+                      ' 元' +
+                      (qty > 1
+                        ? '，已選 ' + qty + ' 份，點此開啟清單調整數量'
+                        : '')
+                    "
+                    (click)="togglePrice(item.label, price)"
+                  >
+                    <app-icon [svgIcon]="qty > 0 ? 'check' : 'add'" />
+                    @if (price.size) {
+                      <span class="price-size">{{ price.size }}</span>
+                    }
+                    {{ price.value }}
+                    @if (qty > 1) {
+                      <span class="qty-badge">×{{ qty }}</span>
+                    }
+                  </button>
+                } @else {
+                  <span></span>
+                }
               }
-            }
+            </div>
           </li>
         }
       </ul>

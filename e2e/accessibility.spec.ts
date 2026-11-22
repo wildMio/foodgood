@@ -43,3 +43,32 @@ test('特大字級時分類按鈕完整顯示在分類列內', async ({ page }) 
   expect(chip!.y).toBeGreaterThanOrEqual(bar!.y);
   expect(chip!.y + chip!.height).toBeLessThanOrEqual(bar!.y + bar!.height);
 });
+
+for (const scale of ['100', '125', '150']) {
+  test(`字級 ${scale}% 時菜名不在字中間斷行`, async ({ page }) => {
+    await page.addInitScript(
+      (value) => localStorage.setItem('fontScale', value),
+      scale
+    );
+    await page.goto('/menu');
+    const wrapped = await page.locator('.menu-name').evaluateAll((names) =>
+      names
+        .filter((el) => {
+          const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+          return el.getBoundingClientRect().height > lineHeight * 1.5;
+        })
+        .map((el) => el.textContent)
+    );
+    expect(wrapped).toEqual([]);
+  });
+}
+
+test('標準字級時菜名與價格同一行', async ({ page }) => {
+  await page.goto('/menu');
+  const row = page.locator('[id="dish-蒜苗五香肉"]');
+  const name = await row.locator('.menu-name').boundingBox();
+  const price = await row.getByRole('button').first().boundingBox();
+  expect(
+    Math.abs(name!.y + name!.height / 2 - (price!.y + price!.height / 2))
+  ).toBeLessThan(4);
+});

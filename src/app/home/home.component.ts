@@ -11,48 +11,18 @@ import { DomSanitizer } from '@angular/platform-browser';
 
 import { banquetSets } from '../data/banquet-sets';
 import { menuCategories, signatureDish } from '../data/menu';
-import { BusinessPeriod, store } from '../data/store';
+import { store } from '../data/store';
 import { IconComponent } from '../component/icon/icon.component';
+import {
+  OpenStatus,
+  formatSchedule,
+  getOpenStatus,
+} from '../util/business-hours';
 import { collectionId } from '../util/collection-id';
+import { dishId } from '../util/dish-id';
 
 /** 營業狀態重新計算的間隔（頁面長時間開著時，跨過營業時段也能更新） */
 const STATUS_REFRESH_MS = 60_000;
-
-const toMinutes = (time: string) => {
-  const [hour, minute] = time.split(':').map(Number);
-  return hour * 60 + minute;
-};
-
-/** 依台灣時間判斷目前是否營業，並回傳下一個時間點的提示 */
-export function getOpenStatus(
-  hours: readonly BusinessPeriod[],
-  now = new Date()
-) {
-  const [hour, minute] = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Taipei',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  })
-    .format(now)
-    .split(':')
-    .map(Number);
-  const current = hour * 60 + minute;
-
-  const period = hours.find(
-    ({ open, close }) =>
-      current >= toMinutes(open) && current < toMinutes(close)
-  );
-  if (period) {
-    return { open: true, label: '營業中', hint: `${period.close} 休息` };
-  }
-  const next = hours.find(({ open }) => current < toMinutes(open));
-  return {
-    open: false,
-    label: '休息中',
-    hint: next ? `${next.open} 開始營業` : `明日 ${hours[0].open} 開始營業`,
-  };
-}
 
 @Component({
   selector: 'app-home',
@@ -73,11 +43,14 @@ export class HomeComponent {
   ).bypassSecurityTrustResourceUrl(store.mapEmbedUrl);
 
   // 營業狀態取決於當下時間，只在瀏覽器計算（預先渲染時不輸出）
-  readonly status = signal<ReturnType<typeof getOpenStatus> | null>(null);
+  readonly status = signal<OpenStatus | null>(null);
 
-  protected readonly hoursText = store.hours
-    .map(({ open, close }) => `${open}–${close}`)
-    .join('、');
+  protected readonly scheduleText = formatSchedule(
+    store.hours,
+    store.closedWeekdays
+  );
+
+  protected readonly dishId = dishId;
 
   readonly signatures = store.signatures.flatMap(({ label, text }) => {
     for (const category of menuCategories) {
@@ -105,7 +78,8 @@ export class HomeComponent {
     const destroyRef = inject(DestroyRef);
     // 僅在瀏覽器執行（錨點捲動由路由處理，地圖以原生 lazy loading 延後載入）
     afterNextRender(() => {
-      const update = () => this.status.set(getOpenStatus(store.hours));
+      const update = () =>
+        this.status.set(getOpenStatus(store.hours, store.closedWeekdays));
       update();
       const timer = setInterval(update, STATUS_REFRESH_MS);
       destroyRef.onDestroy(() => clearInterval(timer));

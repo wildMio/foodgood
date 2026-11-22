@@ -1,6 +1,7 @@
 import { banquetSets } from '../data/banquet-sets';
 import { menuCategories, signatureDish } from '../data/menu';
 import { store } from '../data/store';
+import { openWeekdays } from '../util/business-hours';
 
 const url = (path: string) => `${store.siteUrl}${path}`;
 
@@ -51,15 +52,7 @@ export function restaurantJsonLd() {
     },
     openingHoursSpecification: store.hours.map(({ open, close }) => ({
       '@type': 'OpeningHoursSpecification',
-      dayOfWeek: [
-        'Monday',
-        'Tuesday',
-        'Wednesday',
-        'Thursday',
-        'Friday',
-        'Saturday',
-        'Sunday',
-      ],
+      dayOfWeek: openWeekdays(store.closedWeekdays),
       opens: open,
       closes: close,
     })),

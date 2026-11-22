@@ -10,13 +10,15 @@
     <ng-container *ngTemplateOutlet="navLinks" />
   </nav>
 
+  <!-- 顯示文字標籤：最需要放大字級的使用者不一定認得圖示；名稱包含可見文字（WCAG 2.5.3） -->
   <button
     type="button"
-    class="icon-button"
+    class="settings-button"
     popovertarget="display-settings"
-    aria-label="顯示設定"
+    aria-label="字級與外觀設定"
   >
     <app-icon svgIcon="format-size" />
+    <span>字級</span>
   </button>
 </header>
 

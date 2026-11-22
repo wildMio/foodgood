@@ -9,11 +9,14 @@ import {
   viewChildren,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 
 import { menuCategories, signatureDish } from '../data/menu';
 import { IconComponent } from '../component/icon/icon.component';
 import { CheckoutDialogComponent } from '../checkout-dialog/checkout-dialog.component';
 import { ShoppingCartService } from '../service/shopping-cart.service';
+import { dishId } from '../util/dish-id';
 import { preferredScrollBehavior } from '../util/motion';
 import { createScrollSpy } from '../util/scroll-spy';
 
@@ -37,7 +40,13 @@ export class MenuComponent {
   private readonly document = inject(DOCUMENT);
   protected readonly cart = inject(ShoppingCartService);
 
-  protected readonly signatureDish = signatureDish;
+  protected readonly signatureDish = {
+    ...signatureDish,
+    id: dishId(signatureDish.label),
+  };
+
+  /** 由首頁推薦菜進入時（#dish-品名），標示該道菜；捲動由路由的錨點捲動處理 */
+  protected readonly highlightedId = toSignal(inject(ActivatedRoute).fragment);
 
   protected readonly cartOpen = signal(false);
 
@@ -46,8 +55,10 @@ export class MenuComponent {
     return {
       id: `category-${index}`,
       label: category.label,
-      sizes: [...Array<string>(offset).fill(''), ...category.sizes],
+      /** 桌機雙欄時每欄的列數 */
+      rows: Math.ceil(category.items.length / 2),
       items: category.items.map((item) => ({
+        id: dishId(item.label),
         label: item.label,
         prices: [
           ...Array<null>(offset).fill(null),

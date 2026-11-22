@@ -25,8 +25,8 @@ describe('ShoppingCartService', () => {
   });
 
   it('should increment and decrement item quantities and remove at zero', () => {
-    const key = ShoppingCartService.key('白飯１碗', '');
-    service.toggle({ label: '白飯１碗', tag: '', value: 10 });
+    const key = ShoppingCartService.key('白飯1碗', '');
+    service.toggle({ label: '白飯1碗', tag: '', value: 10 });
     service.increment(key);
     service.increment(key);
 
@@ -77,6 +77,18 @@ describe('ShoppingCartService', () => {
     expect(service.quantityOf('糖醋排骨|大')).toBe(1);
   });
 
+  it('should normalize legacy full-width digits in stored dish names', () => {
+    localStorage.setItem(
+      'selectedItems',
+      JSON.stringify([
+        ['白飯１碗-10', { label: '白飯１碗', tag: '', value: 10, quantity: 2 }],
+      ])
+    );
+    localStorage.setItem('cartUpdatedAt', String(Date.now()));
+    TestBed.tick();
+    expect(service.quantityOf(ShoppingCartService.key('白飯1碗', ''))).toBe(2);
+  });
+
   it('should keep different sizes of the same dish separate even at the same price', () => {
     service.toggle({ label: '測試菜', tag: '小', value: 100 });
     service.toggle({ label: '測試菜', tag: '大', value: 100 });
@@ -113,15 +125,15 @@ describe('ShoppingCartService', () => {
   it('should format selected items as readable plain text', () => {
     service.toggleMainProduct({ label: '招牌鵝肉' });
     service.toggle(item);
-    service.toggle({ label: '白飯１碗', tag: '', value: 10 });
-    service.increment(ShoppingCartService.key('白飯１碗', ''));
+    service.toggle({ label: '白飯1碗', tag: '', value: 10 });
+    service.increment(ShoppingCartService.key('白飯1碗', ''));
 
     expect(service.formatText()).toBe(
       [
         '鵝香鵝肉餐廳 點餐清單',
         '- 招牌鵝肉（時價）',
         '- 薑絲大腸（小） $200',
-        '- 白飯１碗 ×2 $20',
+        '- 白飯1碗 ×2 $20',
         '合計：$220＋時價',
       ].join('\n')
     );

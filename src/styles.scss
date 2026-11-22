@@ -15,9 +15,20 @@ body {
 
 html {
   color-scheme: dark;
-  /* 錨點捲動時避開 sticky 頂部列並保留些微間距（與 ViewportScroller 偏移一致） */
+  /*
+   * 錨點捲動與鍵盤焦點捲動時，避開 sticky 頂部列與底部導覽（WCAG 2.4.11 焦點不被遮蔽）。
+   * ViewportScroller 的偏移也直接讀取此值，偏移只定義在這裡。
+   */
   scroll-padding-top: calc(var(--header-height) + var(--size-400));
+  scroll-padding-bottom: var(--bottom-nav-height);
   scrollbar-gutter: stable;
+}
+
+/* 菜單頁另有 sticky 分類列 */
+html:has(app-menu) {
+  scroll-padding-top: calc(
+    var(--header-height) + var(--chip-bar-height) + var(--size-200)
+  );
 }
 
 /* 對話框開啟時鎖定背景捲動並搭配 scrollbar-gutter: stable 避免版面水平位移 */

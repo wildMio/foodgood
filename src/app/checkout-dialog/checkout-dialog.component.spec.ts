@@ -107,7 +107,7 @@ describe('CheckoutDialogComponent', () => {
       configurable: true,
     });
 
-    cart.toggle({ label: '白飯１碗', tag: '', value: 10 });
+    cart.toggle({ label: '白飯1碗', tag: '', value: 10 });
     await fixture.whenStable();
 
     element.querySelector<HTMLButtonElement>('.copy-button')!.click();
@@ -125,7 +125,7 @@ describe('CheckoutDialogComponent', () => {
       configurable: true,
     });
 
-    cart.toggle({ label: '白飯１碗', tag: '', value: 10 });
+    cart.toggle({ label: '白飯1碗', tag: '', value: 10 });
     await fixture.whenStable();
 
     const copyBtn = element.querySelector<HTMLButtonElement>('.copy-button')!;

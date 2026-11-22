@@ -40,7 +40,7 @@ describe('AppComponent', () => {
   it('should expose the cart count to screen readers on the menu link', async () => {
     const fixture = TestBed.createComponent(AppComponent);
     const cart = TestBed.inject(ShoppingCartService);
-    cart.toggle({ label: '白飯１碗', tag: '', value: 10 });
+    cart.toggle({ label: '白飯1碗', tag: '', value: 10 });
     await fixture.whenStable();
 
     const menuLink = [

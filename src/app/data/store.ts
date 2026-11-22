@@ -1,3 +1,6 @@
+/** 0＝週日 … 6＝週六（與 Date#getDay 相同） */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
 export interface BusinessPeriod {
   open: string;
   close: string;
@@ -48,11 +51,13 @@ export const store = {
   mapEmbedUrl: `https://www.google.com/maps?q=${encodeURIComponent(
     `${name} ${address}`
   )}&hl=zh-TW&z=16&output=embed`,
-  // 每日營業時段（台灣時間）
+  // 營業時段（台灣時間），公休日以外每天相同
   hours: [
     { open: '11:00', close: '14:00' },
     { open: '16:30', close: '20:00' },
   ] as readonly BusinessPeriod[],
+  /** 每週固定公休日（0＝週日 … 6＝週六），例如 [2] 表示每週二公休；無公休留空 */
+  closedWeekdays: [] as readonly Weekday[],
   hoursNote: '營業時間如有異動以店家公告為準，建議來電確認或訂位。',
   parking: '門口設有大型停車場，開車前來十分方便。',
   // 推薦菜色，名稱需對應 menu.ts 中的品項（由單元測試檢查）

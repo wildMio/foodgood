@@ -27,8 +27,8 @@ GitHub Actions（`.github/workflows/ci.yml`）會在每次 push 與 PR 執行格
 
 網站內容的唯一來源，標題、描述、結構化資料、合菜價格區間等皆由此推導：
 
-- 店家資訊（名稱、地址、電話、營業時間、品牌文案、正式網址）：`src/app/data/store.ts`
-- 單點菜單與招牌菜：`src/app/data/menu.ts`
+- 店家資訊（名稱、地址、電話、營業時間、每週公休日 `closedWeekdays`、品牌文案、正式網址）：`src/app/data/store.ts`；公休日會反映在首頁營業狀態、營業時間文字與結構化資料
+- 單點菜單與招牌菜：`src/app/data/menu.ts`（品名需唯一，作為錨點 `#dish-品名` 與清單識別，由單元測試檢查）
 - 合菜：`src/app/data/banquet-sets.ts`
 
 ## 架構

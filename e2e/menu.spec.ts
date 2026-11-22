@@ -84,7 +84,7 @@ test.describe('點餐清單', () => {
 
   test('清單對話框可調整份數、Esc 關閉並歸還焦點', async ({ page }) => {
     await page.goto('/menu');
-    await page.getByRole('button', { name: '白飯１碗 10 元' }).click();
+    await page.getByRole('button', { name: '白飯1碗 10 元' }).click();
     // 以鍵盤開啟（Safari 點擊按鈕不會使其取得焦點，焦點歸還是針對鍵盤使用者）
     const summary = page.getByRole('button', { name: /查看清單/ });
     await summary.focus();
@@ -92,7 +92,7 @@ test.describe('點餐清單', () => {
 
     const dialog = page.getByRole('dialog', { name: /已選品項/ });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: '增加 白飯１碗 數量' }).click();
+    await dialog.getByRole('button', { name: '增加 白飯1碗 數量' }).click();
     await expect(
       dialog.getByText('$20', { exact: true }).first()
     ).toBeVisible();
@@ -101,4 +101,37 @@ test.describe('點餐清單', () => {
     await expect(dialog).toBeHidden();
     await expect(summary).toBeFocused();
   });
+});
+
+test.describe('首頁推薦菜連結', () => {
+  test('點擊推薦菜捲到菜單中的該道菜並標示，且未被 sticky 列遮住', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: '糖醋排骨' }).click();
+    await expect(page).toHaveURL(/\/menu#dish-/);
+
+    const row = page.locator('[id="dish-糖醋排骨"]');
+    await expect(row).toHaveClass(/is-highlighted/);
+    await expect(row).toBeInViewport();
+    const navBottom = await page
+      .getByRole('navigation', { name: '菜單分類' })
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+    const rowTop = await row.evaluate((el) => el.getBoundingClientRect().top);
+    expect(rowTop).toBeGreaterThanOrEqual(navBottom - 1);
+  });
+});
+
+test('放大給店員看為全螢幕', async ({ page }) => {
+  await page.goto('/menu');
+  await page.getByRole('button', { name: '薑絲大腸 小 200 元' }).click();
+  await page.getByRole('button', { name: /查看清單/ }).click();
+  const dialog = page.getByRole('dialog', { name: /已選品項/ });
+  await dialog.getByRole('button', { name: '放大給店員看' }).click();
+
+  const viewport = page.viewportSize()!;
+  await expect
+    .poll(async () => (await dialog.boundingBox())?.height)
+    .toBeCloseTo(viewport.height, 0);
+  await expect(dialog.getByRole('group', { name: /數量/ })).toBeHidden();
 });

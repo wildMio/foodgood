@@ -147,12 +147,53 @@
 .dish-head {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--size-300);
 
   h3 {
+    margin-inline-end: auto;
     font-size: 1.125rem;
     font-weight: 700;
+  }
+}
+
+/* 整張卡片可點（stretched link）：連到菜單中的該道菜，連結文字仍為菜名 */
+.dish {
+  position: relative;
+}
+
+.dish-link {
+  color: inherit;
+  text-decoration: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.dish-chevron {
+  align-self: center;
+  color: var(--fg-primary-5);
+  --icon-size: 1.25rem;
+}
+
+@media (hover: hover) {
+  .dish:has(.dish-link:hover) {
+    h3,
+    .dish-chevron {
+      color: var(--accent);
+    }
   }
 }
 

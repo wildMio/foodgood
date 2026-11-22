@@ -60,10 +60,10 @@ export const menuCategories: readonly MenuCategory[] = [
     sizes: [''],
     items: [
       { label: '湯圓', prices: [280] },
-      { label: '米苔目１份', prices: [90] },
-      { label: '炒麵１份', prices: [90] },
-      { label: '炒飯１份', prices: [80] },
-      { label: '白飯１碗', prices: [10] },
+      { label: '米苔目1份', prices: [90] },
+      { label: '炒麵1份', prices: [90] },
+      { label: '炒飯1份', prices: [80] },
+      { label: '白飯1碗', prices: [10] },
     ],
   },
   {

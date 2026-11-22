@@ -36,7 +36,9 @@ test('顯示設定可切換主題與字級並於重新整理後保留', async ({
   const html = page.locator('html');
   await expect(html).not.toHaveClass(/light-mode/);
 
-  await page.getByRole('button', { name: '顯示設定' }).click();
+  const settings = page.getByRole('button', { name: '字級與外觀設定' });
+  await expect(settings).toContainText('字級');
+  await settings.click();
   await page.getByRole('button', { name: '淺色' }).click();
   await page.getByRole('button', { name: '特大' }).click();
   await expect(html).toHaveClass(/light-mode/);
