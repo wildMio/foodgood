@@ -52,6 +52,8 @@
   --bottom-nav-height: calc(
     var(--bottom-nav-inner-height) + env(safe-area-inset-bottom)
   );
+  /* 菜單頁 sticky 分類列；全域定義以便 html 的 scroll-padding 引用 */
+  --chip-bar-height: min(3.25rem, 56px);
 
   @media (min-width: 768px) {
     --bottom-nav-height: 0px;

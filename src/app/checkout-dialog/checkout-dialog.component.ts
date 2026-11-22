@@ -19,11 +19,12 @@ import {
 } from '../service/shopping-cart.service';
 import { IconComponent } from '../component/icon/icon.component';
 import { createCopyFeedback } from '../util/clipboard';
+import { keepScreenAwake } from '../util/wake-lock';
 
 @Component({
   selector: 'app-checkout-dialog',
   templateUrl: './checkout-dialog.component.html',
-  styleUrls: ['./checkout-dialog.component.scss'],
+  styleUrl: './checkout-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DecimalPipe, IconComponent],
 })
@@ -33,26 +34,29 @@ export class CheckoutDialogComponent {
   private readonly injector = inject(Injector);
   private readonly copyHelper = createCopyFeedback();
 
-  dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  undoBtn = viewChild<ElementRef<HTMLButtonElement>>('undoBtn');
-  continueBtn = viewChild<ElementRef<HTMLButtonElement>>('continueBtn');
+  readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  readonly undoBtn = viewChild<ElementRef<HTMLButtonElement>>('undoBtn');
+  readonly continueBtn =
+    viewChild<ElementRef<HTMLButtonElement>>('continueBtn');
 
-  closed = output<void>();
+  readonly closed = output<void>();
 
   /** 依加入順序列出 */
-  items = computed(() =>
+  readonly items = computed(() =>
     [...this.cart.items().entries()].map(([key, item]) => ({ key, ...item }))
   );
 
-  /** 放大字級、隱藏編輯操作，方便直接拿給店員看 */
-  presenting = signal(false);
+  /** 全螢幕放大、隱藏編輯操作，方便直接拿給店員看（期間保持螢幕常亮） */
+  readonly presenting = signal(false);
 
   /** 清空前的內容，供復原 */
-  cleared = signal<CartSnapshot | null>(null);
+  readonly cleared = signal<CartSnapshot | null>(null);
 
-  copyFeedback = this.copyHelper.feedback;
+  readonly copyFeedback = this.copyHelper.feedback;
 
   constructor() {
+    keepScreenAwake(this.presenting);
+
     afterNextRender(() => {
       const dialog = this.dialog().nativeElement;
       dialog.showModal();

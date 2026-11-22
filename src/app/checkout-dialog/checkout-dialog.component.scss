@@ -153,17 +153,37 @@
   padding: var(--size-600) 0;
 }
 
-/* 給店員看：放大品項、顯示份數、隱藏編輯操作 */
-.is-presenting {
+/* 給店員看：全螢幕、放大品項、顯示份數、隱藏編輯操作 */
+.sheet.is-presenting {
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border-radius: 0;
+
+  .sheet-body {
+    height: 100%;
+    grid-template-rows: auto 1fr auto;
+  }
+
   .sheet-list {
-    max-height: 60dvh;
+    max-height: none;
   }
 
   .sheet-row {
     grid-template-columns: 1fr auto;
-    padding-block: var(--size-300);
-    font-size: 1.5rem;
+    padding-block: var(--size-400);
+    font-size: 1.75rem;
     font-weight: 700;
+  }
+
+  .total {
+    font-size: 1.5rem;
+
+    strong {
+      font-size: 2.25rem;
+    }
   }
 
   .presenting-qty {

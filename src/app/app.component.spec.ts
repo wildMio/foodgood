@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
-import { store } from '../assets/data/store';
+import { ShoppingCartService } from './service/shopping-cart.service';
+import { store } from './data/store';
 
 describe('AppComponent', () => {
   beforeEach(() => {
@@ -36,43 +37,33 @@ describe('AppComponent', () => {
     expect(compiled.querySelectorAll('.bottom-nav .nav-link').length).toBe(4);
   });
 
-  it('should toggle theme on html element and persist to localStorage', async () => {
+  it('should expose the cart count to screen readers on the menu link', async () => {
     const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
+    const cart = TestBed.inject(ShoppingCartService);
+    cart.toggle({ label: '白飯1碗', tag: '', value: 10 });
     await fixture.whenStable();
 
-    app.theme.set('light');
-    TestBed.tick();
-    expect(document.documentElement.classList.contains('light-mode')).toBe(
-      true
+    const menuLink = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll(
+        '.bottom-nav .nav-link'
+      ),
+    ].find((link) => link.textContent?.includes('菜單'))!;
+    expect(
+      menuLink.querySelector('.nav-badge')?.getAttribute('aria-hidden')
+    ).toBe('true');
+    expect(menuLink.querySelector('.visually-hidden')?.textContent).toContain(
+      '已選 1 項'
     );
-    expect(localStorage.getItem('theme')).toBe('light');
-
-    app.theme.set('dark');
-    TestBed.tick();
-    expect(document.documentElement.classList.contains('light-mode')).toBe(
-      false
-    );
-    expect(localStorage.getItem('theme')).toBe('dark');
   });
 
-  it('should migrate legacy lightMode and fontSize settings', async () => {
-    localStorage.setItem('lightMode', 'true');
-    localStorage.setItem('fontSize', '24');
-
+  it('should move focus to main content from the skip link', async () => {
     const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
     await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(compiled);
 
-    expect(app.theme()).toBe('light');
-    expect(app.fontScale()).toBe(150);
-    expect(document.documentElement.classList.contains('light-mode')).toBe(
-      true
-    );
-    expect(document.documentElement.style.fontSize).toBe('150%');
-    expect(localStorage.getItem('theme')).toBe('light');
-    expect(localStorage.getItem('fontScale')).toBe('150');
-    expect(localStorage.getItem('lightMode')).toBeNull();
-    expect(localStorage.getItem('fontSize')).toBeNull();
+    compiled.querySelector<HTMLAnchorElement>('.skip-link')!.click();
+    expect(document.activeElement?.id).toBe('main');
+    compiled.remove();
   });
 });

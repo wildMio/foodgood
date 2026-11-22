@@ -1,13 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  ElementRef,
+  DOCUMENT,
   PLATFORM_ID,
-  effect,
   inject,
-  signal,
-  viewChild,
 } from '@angular/core';
 import {
   NgTemplateOutlet,
@@ -22,15 +18,10 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { IconComponent } from './component/icon/icon.component';
+import { DisplaySettingsComponent } from './component/display-settings/display-settings.component';
 import { ShoppingCartService } from './service/shopping-cart.service';
-import {
-  getStorageItem,
-  removeStorageItem,
-  setStorageItem,
-} from './util/storage';
-import { store } from '../assets/data/store';
-
-type Theme = 'system' | 'light' | 'dark';
+import { store } from './data/store';
+import { preferredScrollBehavior } from './util/motion';
 
 const exactMatch: IsActiveMatchOptions = {
   paths: 'exact',
@@ -39,43 +30,22 @@ const exactMatch: IsActiveMatchOptions = {
   matrixParams: 'ignored',
 };
 
-/** 字級以百分比表示，相對於使用者在瀏覽器／系統設定的預設字級 */
-const fontScales = [
-  { value: 100, label: '標準' },
-  { value: 125, label: '大' },
-  { value: 150, label: '特大' },
-];
+const sectionMatch: IsActiveMatchOptions = { ...exactMatch, paths: 'subset' };
 
-function readFontScale(): number {
-  const scale = Number(getStorageItem('fontScale'));
-  if (fontScales.some(({ value }) => value === scale)) {
-    return scale;
-  }
-  // 舊版以 px 儲存（16／20／24），換算為百分比
-  const legacy = Number(getStorageItem('fontSize'));
-  return (
-    fontScales.find(({ value }) => value === (legacy / 16) * 100)?.value ?? 100
-  );
-}
-
-function readTheme(): Theme {
-  const theme = getStorageItem('theme');
-  if (theme === 'light' || theme === 'dark' || theme === 'system') {
-    return theme;
-  }
-  // 舊版設定相容
-  const lightMode = getStorageItem('lightMode');
-  return lightMode === null
-    ? 'system'
-    : lightMode === 'true'
-      ? 'light'
-      : 'dark';
+interface NavItem {
+  label: string;
+  icon: string;
+  link: string;
+  fragment?: string;
+  match: IsActiveMatchOptions;
+  /** 顯示購物清單數量徽章 */
+  showCartCount?: boolean;
 }
 
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
-  styleUrls: ['./app.component.scss'],
+  styleUrl: './app.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgTemplateOutlet,
@@ -83,39 +53,30 @@ function readTheme(): Theme {
     RouterLink,
     RouterLinkActive,
     IconComponent,
+    DisplaySettingsComponent,
   ],
 })
 export class AppComponent {
-  router = inject(Router);
-  cart = inject(ShoppingCartService);
-  destroyRef = inject(DestroyRef);
-  isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  protected readonly cart = inject(ShoppingCartService);
 
-  header = viewChild.required<ElementRef<HTMLElement>>('header');
+  protected readonly storeName = store.name;
 
-  storeName = store.name;
-
-  navItems = [
-    {
-      label: '首頁',
-      icon: 'home',
-      link: '/',
-      fragment: undefined,
-      match: exactMatch,
-    },
+  protected readonly navItems: readonly NavItem[] = [
+    { label: '首頁', icon: 'home', link: '/', match: exactMatch },
     {
       label: '菜單',
       icon: 'restaurant',
       link: '/menu',
-      fragment: undefined,
-      match: { ...exactMatch, paths: 'subset' } as IsActiveMatchOptions,
+      match: sectionMatch,
+      showCartCount: true,
     },
     {
       label: '合菜',
       icon: 'playlist-add-check-circle',
       link: '/menu-collection',
-      fragment: undefined,
-      match: { ...exactMatch, paths: 'subset' } as IsActiveMatchOptions,
+      match: sectionMatch,
     },
     {
       label: '店家資訊',
@@ -126,79 +87,38 @@ export class AppComponent {
     },
   ];
 
-  themes: { value: Theme; label: string }[] = [
-    { value: 'system', label: '跟隨系統' },
-    { value: 'light', label: '淺色' },
-    { value: 'dark', label: '深色' },
-  ];
-
-  fontScales = fontScales;
-
-  // 預先渲染時使用預設值；實際設定由 index.html 內嵌腳本先套用，避免閃爍
-  theme = signal<Theme>(this.isBrowser ? readTheme() : 'system');
-
-  fontScale = signal<number>(this.isBrowser ? readFontScale() : 100);
-
-  private prefersLight = signal(
-    this.isBrowser && matchMedia('(prefers-color-scheme: light)').matches
-  );
-
   constructor() {
-    if (!this.isBrowser) {
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) {
       return;
     }
-
-    // 路由錨點捲動時扣除 sticky 頂部列高度（依字級而變，故每次量測），並保留一點間距
+    // ViewportScroller 以 window.scrollTo 計算錨點位置，不會套用 CSS scroll-padding，
+    // 因此直接讀取 styles.scss 的 scroll-padding-top（隨字級變動，故每次量測），偏移只定義在 CSS
+    const root = this.document.documentElement;
     inject(ViewportScroller).setOffset(() => [
       0,
-      this.header().nativeElement.offsetHeight + 16,
+      parseFloat(getComputedStyle(root).scrollPaddingTop) || 0,
     ]);
-
-    const media = matchMedia('(prefers-color-scheme: light)');
-    const onChange = (event: MediaQueryListEvent) =>
-      this.prefersLight.set(event.matches);
-    media.addEventListener('change', onChange);
-    this.destroyRef.onDestroy(() =>
-      media.removeEventListener('change', onChange)
-    );
-
-    effect(() => {
-      const theme = this.theme();
-      const light =
-        theme === 'light' || (theme === 'system' && this.prefersLight());
-      document.documentElement.classList.toggle('light-mode', light);
-      document
-        .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', light ? '#faf8f5' : '#110f0d');
-      setStorageItem('theme', theme);
-      removeStorageItem('lightMode');
-    });
-
-    effect(() => {
-      const scale = this.fontScale();
-      const root = document.documentElement.style;
-      if (scale === 100) {
-        root.removeProperty('font-size');
-      } else {
-        root.fontSize = `${scale}%`;
-      }
-      setStorageItem('fontScale', String(scale));
-      removeStorageItem('fontSize');
-    });
   }
 
   /** 點擊目前所在頁面的導覽項目時，捲回頂端或捲到對應區塊 */
-  onNavClick(link: string, fragment?: string) {
+  protected onNavClick(link: string, fragment?: string) {
     const url = this.router.serializeUrl(
       this.router.createUrlTree([link], { fragment })
     );
     if (this.router.url !== url) {
       return;
     }
+    const behavior = preferredScrollBehavior();
     if (fragment) {
-      document.getElementById(fragment)?.scrollIntoView({ behavior: 'smooth' });
+      this.document.getElementById(fragment)?.scrollIntoView({ behavior });
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      this.document.defaultView?.scrollTo({ top: 0, behavior });
     }
+  }
+
+  /** 略過導覽：base href 下的 #main 會被解析成首頁網址，因此改為直接移動焦點 */
+  protected skipToMain(event: Event) {
+    event.preventDefault();
+    this.document.getElementById('main')?.focus();
   }
 }

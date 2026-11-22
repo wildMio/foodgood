@@ -3,8 +3,8 @@ import { TestBed } from '@angular/core/testing';
 
 import { SeoService } from './seo.service';
 import { jsonLdFor, menuJsonLd, restaurantJsonLd } from './structured-data';
-import { goose } from '../../assets/data/goose';
-import { store } from '../../assets/data/store';
+import { menuCategories } from '../data/menu';
+import { store } from '../data/store';
 
 describe('SeoService', () => {
   let service: SeoService;
@@ -30,7 +30,7 @@ describe('SeoService', () => {
     ).toBe(`${store.siteUrl}/menu`);
     expect(head.querySelector('meta[name="robots"]')).toBeNull();
     expect(content('meta[property="og:image"]')).toBe(
-      `${store.siteUrl}${store.ogImage}`
+      `${store.siteUrl}${store.ogImage.path}`
     );
   });
 
@@ -71,14 +71,14 @@ describe('structured data', () => {
   });
 
   it('should include every menu item with TWD offers', () => {
-    type Item = {
+    interface Item {
       name: string;
       offers?: { price: string; priceCurrency: string; name?: string }[];
-    };
+    }
     const sections: { hasMenuItem: Item[] }[] = menuJsonLd().hasMenuSection;
     const items = sections.flatMap((section) => section.hasMenuItem);
-    const total = goose.classifies.reduce(
-      (sum, classify) => sum + classify.items.length,
+    const total = menuCategories.reduce(
+      (sum, category) => sum + category.items.length,
       1 // 招牌鵝肉
     );
     expect(items.length).toBe(total);

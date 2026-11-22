@@ -1,0 +1,30 @@
+:host {
+  inset: var(--header-height) var(--size-200) auto auto;
+  max-width: calc(100vw - var(--size-400));
+  margin: 0;
+  padding: var(--size-400);
+  border: 1px solid var(--bg-primary-7);
+  border-radius: 12px;
+  background-color: var(--bg-primary-9);
+  color: var(--fg-primary);
+  box-shadow: 0 8px 24px hsla(0, 0%, 0%, 0.3);
+}
+
+.segmented button {
+  padding-inline: var(--size-200);
+}
+
+.settings-group {
+  border: 0;
+  padding: 0;
+
+  & + & {
+    margin-top: var(--size-400);
+  }
+
+  legend {
+    margin-bottom: var(--size-200);
+    color: var(--fg-primary-5);
+    font-size: var(--fs-400);
+  }
+}

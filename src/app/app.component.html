@@ -1,29 +1,33 @@
-<header #header class="app-header">
+<a class="skip-link" href="#main" (click)="skipToMain($event)">跳到主要內容</a>
+
+<header class="app-header">
   <a class="brand" routerLink="/" (click)="onNavClick('/')">
-    <app-icon svgIcon="goose"></app-icon>
-    <span class="brand-name">{{ storeName }}</span>
+    <app-icon svgIcon="goose" />
+    <span class="brand-name font-display">{{ storeName }}</span>
   </a>
 
   <nav class="top-nav" aria-label="主要導覽">
-    <ng-container *ngTemplateOutlet="navLinks"></ng-container>
+    <ng-container *ngTemplateOutlet="navLinks" />
   </nav>
 
+  <!-- 顯示文字標籤：最需要放大字級的使用者不一定認得圖示；名稱包含可見文字（WCAG 2.5.3） -->
   <button
     type="button"
-    class="icon-button"
+    class="settings-button"
     popovertarget="display-settings"
-    aria-label="顯示設定"
+    aria-label="字級與外觀設定"
   >
-    <app-icon svgIcon="format-size"></app-icon>
+    <app-icon svgIcon="format-size" />
+    <span>字級</span>
   </button>
 </header>
 
-<main>
-  <router-outlet></router-outlet>
+<main id="main" tabindex="-1">
+  <router-outlet />
 </main>
 
 <nav class="bottom-nav" aria-label="主要導覽">
-  <ng-container *ngTemplateOutlet="navLinks"></ng-container>
+  <ng-container *ngTemplateOutlet="navLinks" />
 </nav>
 
 <ng-template #navLinks>
@@ -37,46 +41,14 @@
       [routerLinkActiveOptions]="item.match"
       (click)="onNavClick(item.link, item.fragment)"
     >
-      <app-icon [svgIcon]="item.icon"></app-icon>
+      <app-icon [svgIcon]="item.icon" />
       <span>{{ item.label }}</span>
-      @if (item.link === "/menu" && cart.count()) {
-        <span class="nav-badge" aria-label="已選品項數">{{
-          cart.count()
-        }}</span>
+      @if (item.showCartCount && cart.count(); as count) {
+        <span class="nav-badge" aria-hidden="true">{{ count }}</span>
+        <span class="visually-hidden">（已選 {{ count }} 項）</span>
       }
     </a>
   }
 </ng-template>
 
-<div id="display-settings" popover class="settings">
-  <fieldset class="settings-group">
-    <legend>外觀</legend>
-    <div class="segmented">
-      @for (option of themes; track option.value) {
-        <button
-          type="button"
-          [class.is-active]="theme() === option.value"
-          [attr.aria-pressed]="theme() === option.value"
-          (click)="theme.set(option.value)"
-        >
-          {{ option.label }}
-        </button>
-      }
-    </div>
-  </fieldset>
-  <fieldset class="settings-group">
-    <legend>字級</legend>
-    <div class="segmented">
-      @for (option of fontScales; track option.value) {
-        <button
-          type="button"
-          [class.is-active]="fontScale() === option.value"
-          [attr.aria-pressed]="fontScale() === option.value"
-          (click)="fontScale.set(option.value)"
-        >
-          {{ option.label }}
-        </button>
-      }
-    </div>
-  </fieldset>
-</div>
+<app-display-settings />

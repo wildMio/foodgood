@@ -1,6 +1,12 @@
 :host {
   display: block;
-  --chip-bar-height: min(3.25rem, 56px);
+}
+
+/* 桌機加寬並改為雙欄，減少捲動 */
+.menu-page {
+  @media (min-width: 1024px) {
+    max-width: 1080px;
+  }
 }
 
 .page-title:focus:not(:focus-visible) {
@@ -14,6 +20,11 @@
   height: var(--chip-bar-height);
   margin-inline: calc(var(--size-400) * -1);
   background-color: var(--main-bg);
+}
+
+/* 分類列高度設有上限（保留內容視窗），按鈕高度也需跟著設上限，特大字級時才不會被裁切 */
+.chip-bar .chip {
+  min-height: min(2.5rem, calc(var(--chip-bar-height) - var(--size-200)));
 }
 
 /* 左右邊緣淡出，提示分類可橫向滑動 */
@@ -30,6 +41,10 @@
 }
 
 .feature {
+  &.is-highlighted {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -51,38 +66,85 @@
 }
 
 .category {
-  /* 頂部列已由 html 的 scroll-padding-top 扣除，這裡只需再扣分類列 */
-  scroll-margin-top: var(--chip-bar-height);
+  /* 捲動偏移（頂部列 + 分類列）由 styles.scss 的 html:has(app-menu) scroll-padding 處理 */
   margin-bottom: var(--size-500);
+
+  /* 依直欄順序排列（先左欄由上而下，再右欄），閱讀順序與手機版一致 */
+  @media (min-width: 1024px) {
+    ul {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: repeat(var(--rows), auto);
+      grid-auto-flow: column;
+      column-gap: var(--size-700);
+    }
+  }
 }
 
 .menu-grid {
   display: grid;
-  grid-template-columns: 1fr repeat(2, minmax(3.75rem, auto));
+  grid-template-columns: 1fr repeat(2, minmax(4.5rem, auto));
   align-items: center;
   gap: var(--size-200);
+  min-height: inherit;
+}
+
+/*
+ * 列寬放不下「5 字菜名 + 兩個價格」時（例如特大字級），菜名獨佔一行、價格移到下一行，
+ * 避免菜名在字中間斷行。以 container query 依實際字級判斷（media query 的 rem 不受使用者字級影響）。
+ */
+@container menu-row (max-width: 15.5rem) {
+  .menu-grid {
+    padding-block: var(--size-200);
+    row-gap: var(--size-100);
+
+    .menu-name {
+      grid-column: 1 / -1;
+    }
+
+    > :nth-child(2) {
+      grid-row: 2;
+      grid-column: 2;
+    }
+
+    > :nth-child(3) {
+      grid-row: 2;
+      grid-column: 3;
+    }
+  }
 }
 
 .category-header {
   padding: var(--size-200) 0;
   border-bottom: 2px solid var(--accent);
-
-  h2 {
-    font-family: var(--ff-display);
-    font-size: 1.125rem;
-    font-weight: 700;
-  }
-}
-
-.size {
-  text-align: center;
-  color: var(--fg-primary-5);
-  font-size: var(--fs-400);
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 
 .menu-row {
+  container: menu-row / inline-size;
   min-height: 3.25rem;
   border-bottom: 1px solid var(--bg-primary-8);
+
+  /* 由首頁推薦菜點進來時標示該道菜（margin/padding 互相抵銷，版面不位移） */
+  &.is-highlighted {
+    margin-inline: calc(var(--size-200) * -1);
+    padding-inline: var(--size-200);
+    border-radius: 8px;
+    background-color: var(--accent-soft);
+    box-shadow: inset 3px 0 var(--accent);
+  }
+}
+
+/* 份量直接標在價格上：長分類捲動後仍看得出大小份，只有單一份量時也不必靠欄位位置判斷 */
+.price-size {
+  margin-inline: 2px;
+  color: var(--fg-primary-5);
+  font-size: var(--fs-300);
+
+  .is-selected & {
+    color: inherit;
+  }
 }
 
 .menu-name {
@@ -106,7 +168,8 @@
   bottom: var(--bottom-nav-height);
   animation: rise-in 0.2s ease-out;
   z-index: 2;
-  padding: var(--size-200) var(--size-400) var(--size-300);
+  /* 與底部導覽相連，盡量少佔內容視窗高度 */
+  padding: var(--size-100) var(--size-400) var(--size-200);
   background: linear-gradient(transparent, var(--main-bg) 30%);
 }
 
@@ -116,7 +179,7 @@
   gap: var(--size-300);
   width: 100%;
   max-width: 720px;
-  min-height: min(3.25rem, 56px);
+  min-height: min(3rem, 48px);
   margin-inline: auto;
   padding: 0 var(--size-400);
   border: 0;
