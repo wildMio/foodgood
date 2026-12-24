@@ -97,7 +97,14 @@ describe('CheckoutDialogComponent', () => {
     expect(element.querySelector('dialog')?.classList).toContain(
       'is-presenting'
     );
-    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(toggle.textContent?.trim()).toBe('結束放大');
+
+    toggle.click();
+    await fixture.whenStable();
+    expect(element.querySelector('dialog')?.classList).not.toContain(
+      'is-presenting'
+    );
+    expect(toggle.textContent?.trim()).toBe('放大給店員看');
   });
 
   it('should copy formatted list and announce status', async () => {

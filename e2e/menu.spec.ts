@@ -82,6 +82,31 @@ test.describe('點餐清單', () => {
     ).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('同時開啟兩個分頁時，清單互相同步而不覆蓋', async ({
+    page,
+    context,
+  }) => {
+    const other = await context.newPage();
+    await Promise.all([page.goto('/menu'), other.goto('/menu')]);
+    const ginger = { name: /^薑絲大腸 小 200 元/ };
+    const ribs = { name: /^糖醋排骨 小 200 元/ };
+
+    await page.getByRole('button', ginger).click();
+    await expect(other.getByRole('button', ginger)).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    await other.getByRole('button', ribs).click();
+    await expect(page.getByRole('button', ribs)).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    await expect(page.getByRole('button', ginger)).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
   test('清單對話框可調整份數、Esc 關閉並歸還焦點', async ({ page }) => {
     await page.goto('/menu');
     await page.getByRole('button', { name: '白飯1碗 10 元' }).click();
@@ -134,4 +159,7 @@ test('放大給店員看為全螢幕', async ({ page }) => {
     .poll(async () => (await dialog.boundingBox())?.height)
     .toBeCloseTo(viewport.height, 0);
   await expect(dialog.getByRole('group', { name: /數量/ })).toBeHidden();
+
+  await dialog.getByRole('button', { name: '結束放大' }).click();
+  await expect(dialog.getByRole('group', { name: /數量/ })).toBeVisible();
 });

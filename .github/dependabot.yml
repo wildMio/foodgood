@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Angular 套件需同版本一起升級
+      angular:
+        patterns: ["@angular/*", "angular-eslint", "typescript"]
+      tooling:
+        patterns: ["*"]
+        exclude-patterns: ["@angular/*", "angular-eslint", "typescript"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

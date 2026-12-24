@@ -17,10 +17,19 @@
 
 /* 手機：以價位切換，一次顯示一份；平板以上並排比較 */
 .tier-picker {
+  container: tier-picker / inline-size;
+  flex-wrap: wrap;
   margin-bottom: var(--size-400);
 
   button {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 窄螢幕或放大字級時四個價位排不進一列，改為 2×2（container query 的 rem 會隨使用者字級變動） */
+@container tier-picker (max-width: 20rem) {
+  .tier-picker button {
+    flex-basis: 50%;
   }
 }
 
@@ -50,7 +59,7 @@
 }
 
 .card-head {
-  align-items: center;
+  flex-wrap: wrap;
 }
 
 .collection-price {
@@ -80,6 +89,11 @@
     margin-inline-start: var(--size-100);
     vertical-align: 0.1em;
   }
+}
+
+/* 特大字級需換行時，號碼保持完整 */
+.phone-number {
+  white-space: nowrap;
 }
 
 /* 訂位按鈕：手機固定在底部導覽上方，隨時可撥 */

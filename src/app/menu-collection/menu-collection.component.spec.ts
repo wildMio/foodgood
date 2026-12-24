@@ -37,6 +37,24 @@ describe('MenuCollectionComponent', () => {
     ).toEqual(['鵝香三拼', '佛跳牆', '牛蒡雞湯']);
   });
 
+  it('should list dishes swapped out so the dish counts add up', () => {
+    const [base, second] = component.tiers;
+    expect(base.removedItems).toEqual([]);
+    expect(second.removedItems).toEqual(['薑絲大腸', '酸菜肚片湯']);
+    component.tiers.forEach((tier, index, all) => {
+      if (index > 0) {
+        expect(tier.items.length).toBe(
+          all[index - 1].items.length + tier.newCount - tier.removedItems.length
+        );
+      }
+    });
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('#set-4200 .diff')?.textContent).toContain(
+      '換掉 2 道（薑絲大腸、酸菜肚片湯）'
+    );
+  });
+
   it('should select the first tier by default and sync URL fragment on switch', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const location = TestBed.inject(Location);
