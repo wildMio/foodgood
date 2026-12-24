@@ -40,7 +40,7 @@ describe('ShoppingCartService', () => {
 
     service.decrement(key);
     service.decrement(key);
-    expect(service.has(key)).toBe(false);
+    expect(service.quantityOf(key)).toBe(0);
     expect(service.count()).toBe(0);
   });
 
@@ -93,8 +93,8 @@ describe('ShoppingCartService', () => {
     service.toggle({ label: '測試菜', tag: '小', value: 100 });
     service.toggle({ label: '測試菜', tag: '大', value: 100 });
     expect(service.count()).toBe(2);
-    expect(service.has(ShoppingCartService.key('測試菜', '小'))).toBe(true);
-    expect(service.has(ShoppingCartService.key('測試菜', '大'))).toBe(true);
+    expect(service.quantityOf(ShoppingCartService.key('測試菜', '小'))).toBe(1);
+    expect(service.quantityOf(ShoppingCartService.key('測試菜', '大'))).toBe(1);
   });
 
   it('should discard expired or untimestamped stored lists', () => {
@@ -109,6 +109,80 @@ describe('ShoppingCartService', () => {
     expect(localStorage.getItem('selectedItems')).toBe('[]');
     expect(localStorage.getItem('mainProduct')).toBeNull();
     expect(localStorage.getItem('cartUpdatedAt')).toBeNull();
+  });
+
+  it('should restore current menu prices and drop dishes no longer offered', () => {
+    localStorage.setItem(
+      'selectedItems',
+      JSON.stringify([
+        ['薑絲大腸|小', { ...item, value: 150, quantity: 2 }],
+        ['已下架|小', { ...item, label: '已下架', quantity: 1 }],
+        ['鐵板豆腐|小', { ...item, label: '鐵板豆腐', quantity: 1 }],
+      ])
+    );
+    localStorage.setItem('mainProduct', JSON.stringify({ label: '舊招牌' }));
+    localStorage.setItem('cartUpdatedAt', String(Date.now()));
+    TestBed.tick();
+    expect(service.count()).toBe(2);
+    expect(service.total()).toBe(400);
+    expect(service.mainProduct()).toBeNull();
+  });
+
+  describe('changes from another tab', () => {
+    const writeFromOtherTab = (entries: Record<string, string | null>) => {
+      for (const [key, value] of Object.entries(entries)) {
+        if (value === null) {
+          localStorage.removeItem(key);
+        } else {
+          localStorage.setItem(key, value);
+        }
+      }
+      for (const key of Object.keys(entries)) {
+        window.dispatchEvent(new StorageEvent('storage', { key }));
+      }
+    };
+
+    it('should be applied so later changes do not overwrite them', () => {
+      TestBed.tick();
+      service.toggle(item);
+      writeFromOtherTab({
+        selectedItems: JSON.stringify([
+          ['薑絲大腸|小', { ...item, quantity: 1 }],
+          [
+            '糖醋排骨|大',
+            { label: '糖醋排骨', tag: '大', value: 300, quantity: 1 },
+          ],
+        ]),
+        cartUpdatedAt: String(Date.now()),
+      });
+      expect(service.count()).toBe(2);
+
+      service.toggleMainProduct({ label: '招牌鵝肉' });
+      expect(JSON.parse(localStorage.getItem('selectedItems')!)).toHaveLength(
+        2
+      );
+    });
+
+    it('should not be written back, so different site versions cannot loop', () => {
+      TestBed.tick();
+      const otherVersion = JSON.stringify([
+        ['薑絲大腸|小', { ...item, value: 150, quantity: 1 }],
+      ]);
+      writeFromOtherTab({
+        selectedItems: otherVersion,
+        cartUpdatedAt: String(Date.now()),
+      });
+      TestBed.tick();
+      expect(service.total()).toBe(200);
+      expect(localStorage.getItem('selectedItems')).toBe(otherVersion);
+    });
+
+    it('should clear the list when it was cleared elsewhere', () => {
+      TestBed.tick();
+      service.toggle(item);
+      writeFromOtherTab({ selectedItems: '[]', cartUpdatedAt: null });
+      expect(service.count()).toBe(0);
+    });
   });
 
   it('should clear everything and restore from snapshot', () => {
@@ -153,7 +227,6 @@ describe('ShoppingCartService', () => {
     TestBed.tick();
     service.increment('missing-key');
     service.decrement('missing-key');
-    service.remove('missing-key');
     TestBed.tick();
     expect(localStorage.getItem('cartUpdatedAt')).toBeNull();
 

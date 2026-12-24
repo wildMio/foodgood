@@ -11,10 +11,12 @@ import {
   TitleStrategy,
   provideRouter,
   withInMemoryScrolling,
+  withNavigationErrorHandler,
 } from '@angular/router';
 
 import { routes } from './app.routes';
 import { CustomTitleStrategyService } from './service/custom-title-strategy.service';
+import { reloadOnNavigationError } from './util/navigation-error';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -26,7 +28,8 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({
         scrollPositionRestoration: 'enabled',
         anchorScrolling: 'enabled',
-      })
+      }),
+      withNavigationErrorHandler(reloadOnNavigationError)
     ),
     { provide: TitleStrategy, useClass: CustomTitleStrategyService },
     provideClientHydration(withEventReplay()),

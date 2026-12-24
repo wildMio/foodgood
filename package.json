@@ -17,7 +17,7 @@
     "format": "prettier --write \"src/**/*.{ts,html,scss}\" \"e2e/**/*.{ts,mjs}\" \"scripts/**/*.mjs\" \"*.{ts,js,json}\" \".github/**/*.yml\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,scss}\" \"e2e/**/*.{ts,mjs}\" \"scripts/**/*.mjs\" \"*.{ts,js,json}\" \".github/**/*.yml\"",
     "verify": "npm run format:check && npm run lint && npm test -- --watch=false && npm run e2e",
-    "deploy": "npm run build && npx -y firebase-tools@15 deploy --only hosting"
+    "deploy": "npm run verify && npx -y firebase-tools@15 deploy --only hosting"
   },
   "dependencies": {
     "@angular/common": "^22.3.0",
@@ -34,6 +34,7 @@
     "@angular/build": "~22.3.0",
     "@angular/cli": "~22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "angular-eslint": "^22.8.0",

@@ -21,6 +21,8 @@ export interface BanquetTier {
   previousPrice: number | null;
   items: { label: string; isNew: boolean }[];
   newCount: number;
+  /** 上一個價位有、這個價位沒有的菜 */
+  removedItems: string[];
 }
 
 @Component({
@@ -35,7 +37,7 @@ export class MenuCollectionComponent {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly copyHelper = createCopyFeedback<string>();
 
-  // 各價位並非逐級加菜（高價位可能換掉部分菜色），因此只標示「相較上一個價位新增」的菜
+  // 各價位並非逐級加菜（高價位可能換掉部分菜色），因此同時列出相較上一個價位新增與換掉的菜
   readonly tiers: readonly BanquetTier[] = banquetSets.map(
     (set, index, all) => {
       const previous = all[index - 1];
@@ -50,6 +52,8 @@ export class MenuCollectionComponent {
         previousPrice: previous ? previous.price : null,
         items,
         newCount: items.filter((item) => item.isNew).length,
+        removedItems:
+          previous?.items.filter((label) => !set.items.includes(label)) ?? [],
       };
     }
   );

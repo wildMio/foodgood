@@ -60,6 +60,12 @@
   border-color: var(--bg-primary-6);
 }
 
+/* 卡片底色已是 accent-soft，標籤再疊一層會使對比不足 4.5:1，改用實色 */
+.feature .badge {
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
 .feature-title {
   font-size: 1.25rem;
   font-weight: 700;

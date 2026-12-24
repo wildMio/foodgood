@@ -17,10 +17,9 @@
           type="button"
           class="chip"
           [class.is-active]="presenting()"
-          [attr.aria-pressed]="presenting()"
           (click)="presenting.set(!presenting())"
         >
-          放大給店員看
+          {{ presenting() ? "結束放大" : "放大給店員看" }}
         </button>
       }
       <button

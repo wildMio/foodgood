@@ -1,13 +1,15 @@
 import {
+  DOCUMENT,
+  DestroyRef,
   Injectable,
   PLATFORM_ID,
   afterNextRender,
   computed,
-  effect,
   inject,
   signal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { findPrice, signatureDish } from '../data/menu';
 import { store } from '../data/store';
 import {
   getStorageItem,
@@ -33,8 +35,18 @@ export interface CartSnapshot {
   mainProduct: MainProduct | null;
 }
 
+interface StoredCart extends CartSnapshot {
+  /** 最後一次修改清單的時間，0 表示空清單 */
+  updatedAt: number;
+}
+
 /** 清單最後修改超過此時間即視為過期（例如上次來店時選的品項），不再還原 */
 export const CART_TTL = 12 * 60 * 60 * 1000;
+
+const ITEMS_KEY = 'selectedItems';
+const MAIN_PRODUCT_KEY = 'mainProduct';
+const UPDATED_AT_KEY = 'cartUpdatedAt';
+const STORAGE_KEYS = [ITEMS_KEY, MAIN_PRODUCT_KEY, UPDATED_AT_KEY];
 
 function read<T>(key: string, fallback: T): T {
   const raw = getStorageItem(key);
@@ -48,17 +60,14 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
+/** 只還原目前菜單上的招牌菜 */
 function normalizeMainProduct(raw: unknown): MainProduct | null {
-  if (
-    raw &&
+  return raw &&
     typeof raw === 'object' &&
     'label' in raw &&
-    typeof raw.label === 'string' &&
-    raw.label.length > 0
-  ) {
-    return { label: raw.label };
-  }
-  return null;
+    raw.label === signatureDish.label
+    ? { label: signatureDish.label }
+    : null;
 }
 
 /** 舊版品名使用全形數字（例如「白飯１碗」），統一為半形以對應目前菜單 */
@@ -69,7 +78,7 @@ const toHalfWidthDigits = (text: string) =>
 
 /**
  * 相容舊版（value 為字串、無 quantity、key 為「品名-價格」、全形數字品名）並過濾異常資料；
- * key 一律由品名與份量重新產生，不信任儲存的 key
+ * 只信任品名、份量與份數：key 重新產生，價格取自目前菜單，已下架的品項不還原
  */
 function normalizeStoredItems(entries: unknown): [string, CartItem][] {
   if (!Array.isArray(entries)) {
@@ -84,19 +93,32 @@ function normalizeStoredItems(entries: unknown): [string, CartItem][] {
     if (!raw || typeof raw.label !== 'string') {
       continue;
     }
-    const value = Number(raw.value);
     const quantity = Math.max(1, Math.floor(Number(raw.quantity ?? 1)));
-    if (!Number.isFinite(value) || !Number.isFinite(quantity)) {
-      continue;
-    }
     const label = toHalfWidthDigits(raw.label);
     const tag = typeof raw.tag === 'string' ? raw.tag : '';
+    const value = findPrice(label, tag);
+    if (value === null || !Number.isFinite(quantity)) {
+      continue;
+    }
     normalized.push([
       ShoppingCartService.key(label, tag),
       { label, tag, value, quantity },
     ]);
   }
   return normalized;
+}
+
+/** 讀取已保存的清單；過期或沒有時間戳記時視為空清單 */
+function readStoredCart(): StoredCart {
+  const updatedAt = read<number>(UPDATED_AT_KEY, 0);
+  if (!Number.isFinite(updatedAt) || Date.now() - updatedAt >= CART_TTL) {
+    return { items: new Map(), mainProduct: null, updatedAt: 0 };
+  }
+  return {
+    items: new Map(normalizeStoredItems(read<unknown>(ITEMS_KEY, []))),
+    mainProduct: normalizeMainProduct(read<unknown>(MAIN_PRODUCT_KEY, null)),
+    updatedAt,
+  };
 }
 
 @Injectable({
@@ -108,10 +130,10 @@ export class ShoppingCartService {
   readonly mainProduct = signal<MainProduct | null>(null);
 
   /** 已從 localStorage 載入；載入前不寫回，避免覆蓋既有資料 */
-  private readonly restored = signal(false);
+  private restored = false;
 
-  /** 最後一次修改清單的時間，0 表示從未修改 */
-  private readonly updatedAt = signal(0);
+  /** 最後一次修改清單的時間，0 表示空清單 */
+  private updatedAt = 0;
 
   readonly count = computed(
     () =>
@@ -134,56 +156,67 @@ export class ShoppingCartService {
     // 於 hydration 完成後才還原，確保與預先渲染的 HTML 一致；
     // 與還原前已發生的操作合併（例如 hydration 期間重播的點擊），不覆蓋
     afterNextRender(() => {
-      const updatedAt = read<number>('cartUpdatedAt', 0);
-      if (Number.isFinite(updatedAt) && Date.now() - updatedAt < CART_TTL) {
-        const stored = normalizeStoredItems(read('selectedItems', []));
-        this.items.update((current) => new Map([...stored, ...current]));
-        this.mainProduct.update(
-          (current) =>
-            current ?? normalizeMainProduct(read<unknown>('mainProduct', null))
-        );
-        this.updatedAt.update((current) => current || updatedAt);
-      }
-      this.restored.set(true);
+      const stored = readStoredCart();
+      this.items.update((current) => new Map([...stored.items, ...current]));
+      this.mainProduct.update((current) => current ?? stored.mainProduct);
+      this.updatedAt ||= stored.updatedAt;
+      this.restored = true;
+      // 過期時會寫回目前（空的）清單，順便清除舊資料
+      this.persist();
     });
 
-    // 過期時會寫回目前（空的）清單，順便清除舊資料
-    effect(() => {
-      if (!this.restored()) {
-        return;
-      }
-      const product = this.mainProduct();
-      const updatedAt = this.updatedAt();
-      setStorageItem(
-        'selectedItems',
-        JSON.stringify([...this.items().entries()])
-      );
-      if (product) {
-        setStorageItem('mainProduct', JSON.stringify(product));
-      } else {
-        removeStorageItem('mainProduct');
-      }
-      if (updatedAt) {
-        setStorageItem('cartUpdatedAt', String(updatedAt));
-      } else {
-        removeStorageItem('cartUpdatedAt');
-      }
-    });
+    this.syncAcrossTabs();
   }
 
-  private syncTimestamp() {
-    this.updatedAt.set(
-      this.items().size > 0 || this.mainProduct() ? Date.now() : 0
+  /**
+   * 其他分頁修改清單時同步到本分頁，避免之後的操作以舊內容覆蓋。
+   * 只套用、不寫回：否則新舊版網站同時開著時，兩邊會不斷互相改寫價格。
+   */
+  private syncAcrossTabs() {
+    const window = inject(DOCUMENT).defaultView;
+    const onStorage = ({ key }: StorageEvent) => {
+      // key 為 null 表示儲存空間被整個清空
+      if (this.restored && (key === null || STORAGE_KEYS.includes(key))) {
+        const stored = readStoredCart();
+        this.items.set(stored.items);
+        this.mainProduct.set(stored.mainProduct);
+        this.updatedAt = stored.updatedAt;
+      }
+    };
+    window?.addEventListener('storage', onStorage);
+    inject(DestroyRef).onDestroy(() =>
+      window?.removeEventListener('storage', onStorage)
     );
+  }
+
+  private persist() {
+    if (!this.restored) {
+      return;
+    }
+    setStorageItem(ITEMS_KEY, JSON.stringify([...this.items()]));
+    const product = this.mainProduct();
+    if (product) {
+      setStorageItem(MAIN_PRODUCT_KEY, JSON.stringify(product));
+    } else {
+      removeStorageItem(MAIN_PRODUCT_KEY);
+    }
+    if (this.updatedAt) {
+      setStorageItem(UPDATED_AT_KEY, String(this.updatedAt));
+    } else {
+      removeStorageItem(UPDATED_AT_KEY);
+    }
+  }
+
+  /** 使用者修改清單後呼叫：更新時間戳記並保存 */
+  private commit() {
+    this.updatedAt =
+      this.items().size > 0 || this.mainProduct() ? Date.now() : 0;
+    this.persist();
   }
 
   /** 品項識別：品名＋份量（同品項大小份即使同價也不會互相覆蓋；價格調整也不影響已選項目） */
   static key(label: string, size: string) {
     return `${label}|${size}`;
-  }
-
-  has(key: string) {
-    return this.items().has(key);
   }
 
   quantityOf(key: string) {
@@ -199,7 +232,7 @@ export class ShoppingCartService {
       }
       return next;
     });
-    this.syncTimestamp();
+    this.commit();
   }
 
   increment(key: string) {
@@ -215,7 +248,7 @@ export class ShoppingCartService {
       return next;
     });
     if (changed) {
-      this.syncTimestamp();
+      this.commit();
     }
   }
 
@@ -236,23 +269,7 @@ export class ShoppingCartService {
       return next;
     });
     if (changed) {
-      this.syncTimestamp();
-    }
-  }
-
-  remove(key: string) {
-    let changed = false;
-    this.items.update((items) => {
-      if (!items.has(key)) {
-        return items;
-      }
-      changed = true;
-      const next = new Map(items);
-      next.delete(key);
-      return next;
-    });
-    if (changed) {
-      this.syncTimestamp();
+      this.commit();
     }
   }
 
@@ -260,7 +277,7 @@ export class ShoppingCartService {
     this.mainProduct.update((current) =>
       current ? null : { label: product.label }
     );
-    this.syncTimestamp();
+    this.commit();
   }
 
   removeMainProduct() {
@@ -268,7 +285,7 @@ export class ShoppingCartService {
       return;
     }
     this.mainProduct.set(null);
-    this.syncTimestamp();
+    this.commit();
   }
 
   /** 清空清單，回傳清空前的內容供復原 */
@@ -279,14 +296,14 @@ export class ShoppingCartService {
     };
     this.items.set(new Map());
     this.mainProduct.set(null);
-    this.syncTimestamp();
+    this.commit();
     return snapshot;
   }
 
   restore(snapshot: CartSnapshot) {
     this.items.set(new Map(snapshot.items));
     this.mainProduct.set(snapshot.mainProduct);
-    this.syncTimestamp();
+    this.commit();
   }
 
   /** 產出適合貼到 LINE 群組討論的純文字點餐清單 */

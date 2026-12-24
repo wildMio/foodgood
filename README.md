@@ -19,9 +19,9 @@
 | `npm run lint`   | ESLint（angular-eslint，含範本無障礙規則）                             |
 | `npm run format` | 以 Prettier 格式化程式碼（`format:check` 檢查）                        |
 | `npm run verify` | 一次執行 CI 的所有檢查                                                 |
-| `npm run deploy` | 建置並部署至 Firebase Hosting                                          |
+| `npm run deploy` | 通過 `verify` 所有檢查後，部署該次建置至 Firebase Hosting              |
 
-GitHub Actions（`.github/workflows/ci.yml`）會在每次 push 與 PR 執行格式、Lint、單元測試、建置與 E2E。
+GitHub Actions（`.github/workflows/ci.yml`）會在每次 push 與 PR 執行格式、Lint、單元測試、建置與 E2E（含 axe 無障礙掃描）。Dependabot（`.github/dependabot.yml`）定期提出依賴更新 PR。部署前請先提交變更，讓線上版本可由 git 還原。
 
 ## 資料
 
@@ -33,9 +33,10 @@ GitHub Actions（`.github/workflows/ci.yml`）會在每次 push 與 PR 執行格
 
 ## 架構
 
-- `src/app/service/shopping-cart.service.ts`：點餐清單（signals，localStorage 保存 12 小時，hydration 後才還原）
+- `src/app/service/shopping-cart.service.ts`：點餐清單（signals，localStorage 保存 12 小時，hydration 後才還原；價格一律取自目前菜單，多個分頁間以 `storage` 事件同步）
 - `src/app/service/display-settings.service.ts`：主題與字級；首次繪製前由 `src/index.html` 的內嵌腳本先套用並移轉舊版設定
 - `src/app/util/`：可組合的 inject 函式（`createScrollSpy`、`createCopyFeedback`）與工具
+- `src/app/util/navigation-error.ts`：重新部署後舊分頁的 lazy chunk 不存在時，改以整頁載入目標頁面
 - 標題字型只能透過 `.font-display` class 套用（見下方「效能」）
 
 ## SEO

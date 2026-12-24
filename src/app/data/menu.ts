@@ -100,3 +100,14 @@ export const menuCategories: readonly MenuCategory[] = [
     ],
   },
 ];
+
+/** 目前菜單上該品項、份量的價格；已下架或未提供該份量時為 null */
+export function findPrice(label: string, size: string): number | null {
+  for (const category of menuCategories) {
+    const item = category.items.find((item) => item.label === label);
+    if (item) {
+      return item.prices[category.sizes.indexOf(size)] ?? null;
+    }
+  }
+  return null;
+}

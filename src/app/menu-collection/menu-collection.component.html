@@ -63,6 +63,13 @@
         @if (tier.previousPrice) {
           <p class="diff">
             相較 ${{ tier.previousPrice | number }} 新增 {{ tier.newCount }} 道
+            @if (tier.removedItems.length) {
+              <span class="muted"
+                >換掉 {{ tier.removedItems.length }} 道（{{
+                  tier.removedItems.join("、")
+                }}）</span
+              >
+            }
           </p>
         }
         <ol class="collection-items">
@@ -81,7 +88,9 @@
 
   <div class="reserve">
     <a class="cta cta-primary" [href]="store.phoneHref">
-      <app-icon svgIcon="phone" />電話預訂 {{ store.phone }}
+      <app-icon svgIcon="phone" /><span
+        >電話預訂 <span class="phone-number">{{ store.phone }}</span></span
+      >
     </a>
   </div>
 </div>

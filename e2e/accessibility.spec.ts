@@ -1,4 +1,65 @@
+import AxeBuilder from '@axe-core/playwright';
+import { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+
+const expectNoViolations = async (page: Page) => {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    // Google 地圖為第三方內容
+    .exclude('iframe')
+    .analyze();
+  expect(
+    violations.map(({ id, nodes }) => ({
+      id,
+      nodes: nodes.map(({ target }) => target.join(' ')),
+    }))
+  ).toEqual([]);
+};
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`axe 無 WCAG A／AA 違規（${colorScheme}）`, async ({ page }) => {
+    // 減少動態效果，避免在淡入途中量測對比
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    // 視窗拉高到不需捲動：否則剛好捲到固定列後方的按鈕會被誤判為觸控範圍不足
+    await page.setViewportSize({
+      width: page.viewportSize()!.width,
+      height: 5000,
+    });
+    for (const path of ['/', '/menu-collection', '/no-such/page', '/menu']) {
+      await page.goto(path);
+      await expectNoViolations(page);
+    }
+
+    await page.getByRole('button', { name: '薑絲大腸 小 200 元' }).click();
+    const summary = page.getByRole('button', { name: /查看清單/ });
+    await expect(summary).toBeVisible();
+    await expectNoViolations(page);
+    await summary.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expectNoViolations(page);
+  });
+}
+
+for (const scale of ['100', '125', '150']) {
+  test(`字級 ${scale}% 時窄螢幕不出現橫向捲動`, async ({ page }) => {
+    await page.addInitScript(
+      (value) => localStorage.setItem('fontScale', value),
+      scale
+    );
+    for (const path of ['/', '/menu', '/menu-collection']) {
+      await page.goto(path);
+      for (const width of [320, 360, 412]) {
+        await page.setViewportSize({ width, height: 740 });
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth
+        );
+        expect(overflow, `${path} 寬 ${width}px`).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+}
 
 test('略過導覽連結移動焦點到主要內容且不換頁', async ({
   page,
